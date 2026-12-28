@@ -385,3 +385,42 @@ class EnvContractTests(TestCase):
         call_command("check_env")
 
 
+class SidebarPermissionTests(TestCase):
+    def _staff_with(self, username, *perms):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+
+        user = get_user_model().objects.create_user(
+            username, f"{username}@example.com", "test-pass-123", is_staff=True
+        )
+        for app_label, codename in perms:
+            user.user_permissions.add(
+                Permission.objects.get(
+                    content_type__app_label=app_label, codename=codename
+                )
+            )
+        return user
+
+    def test_sidebar_shows_only_permitted_models(self):
+        user = self._staff_with("viewer", ("core", "view_conversation"))
+        self.client.force_login(user)
+
+        response = self.client.get("/admin/")
+
+        self.assertContains(response, "Conversaciones")
+        for forbidden in ("Productos", "Trabajos", "Barajas", "Laboratorio", "Usuarios"):
+            self.assertNotContains(response, forbidden)
+
+    def test_change_only_permission_opens_the_sidebar_item(self):
+        user = self._staff_with("editor", ("core", "change_conversation"))
+        self.client.force_login(user)
+
+        self.assertContains(self.client.get("/admin/"), "Conversaciones")
+
+    def test_staff_without_permissions_sees_no_sidebar_models(self):
+        user = self._staff_with("empty")
+        self.client.force_login(user)
+
+        self.assertNotContains(self.client.get("/admin/"), "Conversaciones")
+
+
