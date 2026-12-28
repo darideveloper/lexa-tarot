@@ -532,7 +532,12 @@ mantiene. `LlmClientTests` y `ReadingCoreTests` prueban ese contrato sin cambios
 
 El dashboard es **Django admin con Unfold**, en `/admin/`. No es una SPA ni una app aparte.
 Su navegación es explícita en `UNFOLD["SIDEBAR"]` y cada modelo registrado hereda
-`project.admin_base.ModelAdminUnfoldBase`.
+`project.admin_base.ModelAdminUnfoldBase`. Cada enlace del sidebar lleva un callback
+`permission` (`_sidebar_model_permission` en `project/settings.py`) que lo muestra solo si
+el usuario puede abrir ese changelist (`has_view_or_change_permission` de su `ModelAdmin`);
+sin esa clave Unfold muestra el enlace a todo el personal y el changelist responde 403.
+El Laboratorio se gatea con el permiso de `Spread`, bajo cuyas URLs vive. Las secciones
+sin ningún enlace visible no se pintan (la plantilla oculta el grupo sin `<li>`).
 
 ```mermaid
 flowchart LR

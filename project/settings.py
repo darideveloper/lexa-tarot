@@ -188,6 +188,33 @@ LLM_MODEL = os.getenv("LLM_MODEL", "anthropic/claude-haiku-5.5")
 # --- Admin (Unfold) -------------------------------------------------------
 # Explicit navigation: the dashboard is six models and one operator. Add a link
 # when a model is added; no template override to keep in sync with Unfold.
+# Every item carries a `permission` callback: Unfold shows an item to
+# everyone when the key is absent, so without it the sidebar lists models
+# the current user cannot open (the changelist then 403s).
+
+
+def _sidebar_model_permission(app_label, model_name):
+    """Gate a sidebar item on its changelist being open to the user.
+
+    Mirrors Django's own rule (`has_view_or_change_permission`, which also
+    honours ModelAdmin overrides such as SpreadPosition's no-change), so the
+    sidebar matches what the admin index and the changelist itself allow.
+    """
+
+    def has_permission(request):
+        from django.apps import apps
+        from django.contrib import admin
+
+        model = apps.get_model(app_label, model_name)
+        model_admin = admin.site._registry.get(model)
+        return (
+            model_admin is not None
+            and model_admin.has_view_or_change_permission(request)
+        )
+
+    return has_permission
+
+
 UNFOLD = {
     "SITE_TITLE": "Lexa Tarot — Dashboard",
     "SITE_HEADER": "Lexa Tarot",
@@ -238,16 +265,19 @@ UNFOLD = {
                         "title": _("Conversaciones"),
                         "icon": "forum",
                         "link": reverse_lazy("admin:core_conversation_changelist"),
+                        "permission": _sidebar_model_permission("core", "conversation"),
                     },
                     {
                         "title": _("Mensajes"),
                         "icon": "chat",
                         "link": reverse_lazy("admin:core_message_changelist"),
+                        "permission": _sidebar_model_permission("core", "message"),
                     },
                     {
                         "title": _("Lecturas"),
                         "icon": "auto_awesome",
                         "link": reverse_lazy("admin:core_reading_changelist"),
+                        "permission": _sidebar_model_permission("core", "reading"),
                     },
                 ],
             },
@@ -259,26 +289,32 @@ UNFOLD = {
                         "title": _("Barajas"),
                         "icon": "filter_vintage",
                         "link": reverse_lazy("admin:core_deck_changelist"),
+                        "permission": _sidebar_model_permission("core", "deck"),
                     },
                     {
                         "title": _("Cartas"),
                         "icon": "style",
                         "link": reverse_lazy("admin:core_deckcard_changelist"),
+                        "permission": _sidebar_model_permission("core", "deckcard"),
                     },
                     {
                         "title": _("Tiradas"),
                         "icon": "view_quilt",
                         "link": reverse_lazy("admin:core_spread_changelist"),
+                        "permission": _sidebar_model_permission("core", "spread"),
                     },
                     {
                         "title": _("Posiciones"),
                         "icon": "table_rows",
                         "link": reverse_lazy("admin:core_spreadposition_changelist"),
+                        "permission": _sidebar_model_permission("core", "spreadposition"),
                     },
                     {
                         "title": _("Laboratorio"),
                         "icon": "science",
                         "link": reverse_lazy("admin:core_lab"),
+                        # The lab lives under Spread's URLs; gate it like Tiradas.
+                        "permission": _sidebar_model_permission("core", "spread"),
                     },
                 ],
             },
@@ -290,6 +326,7 @@ UNFOLD = {
                         "title": _("Trabajos"),
                         "icon": "pending_actions",
                         "link": reverse_lazy("admin:core_job_changelist"),
+                        "permission": _sidebar_model_permission("core", "job"),
                     },
                 ],
             },
@@ -301,16 +338,19 @@ UNFOLD = {
                         "title": _("Agentes"),
                         "icon": "psychology",
                         "link": reverse_lazy("admin:core_agent_changelist"),
+                        "permission": _sidebar_model_permission("core", "agent"),
                     },
                     {
                         "title": _("Prompts"),
                         "icon": "edit_note",
                         "link": reverse_lazy("admin:core_prompt_changelist"),
+                        "permission": _sidebar_model_permission("core", "prompt"),
                     },
                     {
                         "title": _("Productos"),
                         "icon": "sell",
                         "link": reverse_lazy("admin:core_product_changelist"),
+                        "permission": _sidebar_model_permission("core", "product"),
                     },
                 ],
             },
@@ -322,11 +362,13 @@ UNFOLD = {
                         "title": _("Usuarios"),
                         "icon": "person",
                         "link": reverse_lazy("admin:auth_user_changelist"),
+                        "permission": _sidebar_model_permission("auth", "user"),
                     },
                     {
                         "title": _("Grupos"),
                         "icon": "group",
                         "link": reverse_lazy("admin:auth_group_changelist"),
+                        "permission": _sidebar_model_permission("auth", "group"),
                     },
                 ],
             },
