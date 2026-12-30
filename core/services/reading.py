@@ -13,7 +13,7 @@ from pathlib import Path
 
 from core.services import deck, llm, prompts, reading_guard
 
-KINDS = ("questions", "binary", "narrative")
+KINDS = ("questions", "binary", "narrative", "bond")
 VERDICTS = ("si", "no_por_ahora", "todavia_no")
 VERDICT_ALIASES = {
     "no_por_ayuda": "no_por_ahora",
@@ -290,6 +290,8 @@ def build_messages(
         voice.append(prompts.prompt_text("reading.voice.other_person"))
     if "Hacia dónde va" in positions:
         voice.append(prompts.prompt_text("reading.voice.toward"))
+    if kind == "bond" and "El vínculo" in positions:
+        voice.append(prompts.prompt_text("reading.voice.bond"))
     voice = [entry for entry in voice if entry]
     if voice:
         lines += [""] + voice

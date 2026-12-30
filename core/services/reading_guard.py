@@ -12,6 +12,7 @@ RANGES = {
     "questions": (50, 160, 2, 4),
     "time": (90, 220, 3, 3),
     "narrative": (250, 550, 4, 7),
+    "bond": (120, 300, 3, 3),
 }
 
 BANNED = (
@@ -279,7 +280,7 @@ HORIZON_RE = re.compile(r"(\d+)\s*(años|meses|semanas|días)", re.I)
 
 
 def _horizon(bubbles, question, kind):
-    if kind != "narrative" or not bubbles:
+    if kind not in ("narrative", "bond") or not bubbles:
         return []
     match = HORIZON_RE.search(question or "")
     if not match:

@@ -77,7 +77,9 @@ class Reading(models.Model):
             else (self.conversation.name or self.conversation.phone)
         )
         if self.question_index == 0:
-            if self.product_id is not None or (
+            if self.spread_id is not None and self.spread.kind == Spread.Kind.BOND:
+                kind = "lectura de vínculo"
+            elif self.product_id is not None or (
                 self.spread_id is not None
                 and self.spread.kind == Spread.Kind.NARRATIVE
             ):

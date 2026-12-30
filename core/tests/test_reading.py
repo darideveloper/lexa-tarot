@@ -127,6 +127,37 @@ class ReadingCoreTests(DeckCatalogMixin, TestCase):
             self.assertEqual(got.bubbles, ["una", "dos"])
             self.assertEqual(bool(got.verdict), kind == "binary")
 
+    def test_bond_kind_reads_without_verdict(self):
+        cards = [
+            {
+                "id": "mayor-00-loco",
+                "name": "El Loco",
+                "position": "Tú en el vínculo",
+                "reversed": False,
+            },
+            {
+                "id": "mayor-00-loco",
+                "name": "El Loco",
+                "position": "La otra persona",
+                "reversed": False,
+            },
+            {
+                "id": "mayor-00-loco",
+                "name": "El Loco",
+                "position": "El vínculo",
+                "reversed": True,
+            },
+        ]
+        got = self.read(
+            "mi hermana y yo",
+            cards,
+            "bond",
+            prompt=self.PROMPT,
+            complete=lambda messages: '{"burbujas": ["una", "dos", "tres"]}',
+        )
+        self.assertEqual(got.bubbles, ["una", "dos", "tres"])
+        self.assertEqual(got.verdict, "")
+
     def test_no_es_formula_is_split(self):
         got = self.read(
             "¿qué hago?",
@@ -763,7 +794,7 @@ class ReadingCatalogTests(DeckCatalogMixin, TestCase):
 
 
 class ChatCommandTests(TestCase):
-    def test_menu_has_five_services(self):
+    def test_menu_has_six_services(self):
         out = StringIO()
         with patch("sys.stdin", StringIO("")):
             call_command("chat", fake=True, stdout=out)
@@ -774,6 +805,7 @@ class ChatCommandTests(TestCase):
             "Consulta",
             "Consulta larga",
             "Lectura de amor",
+            "Lectura de vínculo",
         ):
             self.assertIn(name, text)
 
@@ -793,8 +825,16 @@ class ChatCommandTests(TestCase):
             "3": "q1\nq2\nq3\n",
             "4": "q1\nq2\nq3\nq4\nq5\n",
             "5": "",
+            "6": "",
         }
-        expected = {"1": (1, 1), "2": (3, 3), "3": (4, 6), "4": (6, 8), "5": (1, 6)}
+        expected = {
+            "1": (1, 1),
+            "2": (3, 3),
+            "3": (4, 6),
+            "4": (6, 8),
+            "5": (1, 6),
+            "6": (1, 3),
+        }
         for choice, (readings, cards) in expected.items():
             out = StringIO()
             with patch("sys.stdin", StringIO(choice + "\n" + questions[choice])):

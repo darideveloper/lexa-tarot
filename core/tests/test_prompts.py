@@ -194,6 +194,13 @@ class PromptTests(TestCase):
             prompts.prompt_text("agent.persona", agent), "persona desde la DB"
         )
 
+    def test_bond_prompts_pass_their_rules(self):
+        for key in ("reading.instructions.bond", "reading.voice.bond"):
+            prompts.validate_prompt(key, prompts.DEFAULTS[key])
+        for key in ("reading.examples.marsella", "reading.examples.rws"):
+            prompts.validate_prompt(key, prompts.DEFAULTS[key])
+            self.assertIn("vínculo", prompts.DEFAULTS[key])
+
     def test_prompt_text_returns_empty_for_an_unknown_key(self):
         self.assertEqual(prompts.prompt_text("no.existe"), "")
 
@@ -219,6 +226,22 @@ class PromptTests(TestCase):
         )
 
         self.assertIn("CUSTOM VOICE", messages[1]["content"])
+
+    def test_bond_messages_carry_bond_instruction_and_voice(self):
+        card = {**CARD, "position": "El vínculo"}
+        messages = reading.build_messages(
+            "mi hermana y yo", [card], "bond", prompt="P", catalog=CATALOG
+        )
+        user = messages[1]["content"]
+        self.assertIn("180-240", user)
+        self.assertIn("cómo sigue el vínculo hoy", user)
+
+    def test_bond_voice_never_leaks_into_narrative(self):
+        card = {**CARD, "position": "El vínculo"}
+        messages = reading.build_messages(
+            "q", [card], "narrative", prompt="P", catalog=CATALOG
+        )
+        self.assertNotIn("cómo sigue el vínculo hoy", messages[1]["content"])
 
     def test_build_messages_neutralizes_the_time_block(self):
         messages = reading.build_messages(

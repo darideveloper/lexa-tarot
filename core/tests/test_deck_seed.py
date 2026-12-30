@@ -34,7 +34,7 @@ class DeckSeedTests(TestCase):
         self.assertEqual(
             DeckCard.objects.filter(deck=marsella, arcana="mayor").count(), 22
         )
-        self.assertEqual(Spread.objects.count(), 5)
+        self.assertEqual(Spread.objects.count(), 6)
         self.assertEqual(Spread.objects.get(slug="una-pregunta").name, "Una pregunta")
 
         layouts = {
@@ -55,6 +55,7 @@ class DeckSeedTests(TestCase):
                 "consulta": ("questions", 6),
                 "larga": ("questions", 8),
                 "amor": ("narrative", 6),
+                "vinculo": ("bond", 3),
             },
         )
         self.assertEqual(
@@ -83,8 +84,8 @@ class DeckSeedTests(TestCase):
         self.assertIn("marsella: 0 nuevas, 0 actualizadas", output)
         self.assertIn("rws: 0 nuevas, 0 actualizadas", output)
         self.assertIn("tiradas: 0 nuevas, 0 actualizadas", output)
-        self.assertEqual(Spread.objects.count(), 5)
-        self.assertEqual(SpreadPosition.objects.count(), 24)
+        self.assertEqual(Spread.objects.count(), 6)
+        self.assertEqual(SpreadPosition.objects.count(), 27)
 
     def test_seed_keeps_edited_content(self):
         DeckCard.objects.filter(deck=Deck.objects.get(slug="marsella"), slug="mayor-00-loco").update(name="El Loco editado")
@@ -140,6 +141,7 @@ class DeckSeedTests(TestCase):
                 "consulta": ("questions", 3, 6),
                 "larga": ("questions", 5, 8),
                 "amor": ("narrative", 0, 6),
+                "vinculo": ("bond", 0, 3),
             },
         )
         self.assertEqual(
@@ -155,6 +157,13 @@ class DeckSeedTests(TestCase):
         self.assertEqual(
             [slot for _, slot in specs["amor"][2]], [0, 0, 0, 0, 0, 0]
         )
+        self.assertEqual(
+            [label for label, _ in specs["vinculo"][2]],
+            ["Tú en el vínculo", "La otra persona", "El vínculo"],
+        )
+        self.assertEqual(
+            [slot for _, slot in specs["vinculo"][2]], [0, 0, 0]
+        )
 
 
 class DeckCommandsTests(TestCase):
@@ -165,7 +174,7 @@ class DeckCommandsTests(TestCase):
 
         text = out.getvalue()
         self.assertIn("78 cartas", text)
-        self.assertIn("5 tiradas", text)
+        self.assertIn("6 tiradas", text)
 
     def test_an_inactive_card_is_only_a_warning(self):
         DeckCard.objects.filter(deck=Deck.objects.get(slug="marsella"), slug="mayor-00-loco").update(active=False)

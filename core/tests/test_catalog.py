@@ -22,6 +22,7 @@ class CatalogTests(TestCase):
             [
                 ("una-pregunta", Decimal("45")),
                 ("sino", Decimal("125")),
+                ("vinculo", Decimal("145")),
                 ("consulta", Decimal("195")),
                 ("larga", Decimal("295")),
                 ("amor", Decimal("395")),
@@ -36,7 +37,7 @@ class CatalogTests(TestCase):
     def test_each_entry_points_at_its_spread(self):
         self.assertEqual(
             {e["spread_slug"] for e in PRODUCT_CATALOG},
-            {"una-pregunta", "sino", "consulta", "larga", "amor"},
+            {"una-pregunta", "sino", "consulta", "larga", "amor", "vinculo"},
         )
 
 

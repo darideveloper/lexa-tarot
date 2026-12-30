@@ -11,6 +11,7 @@ class Product(models.Model):
         QUESTIONS = "questions", "Por preguntas"
         BINARY = "binary", "Sí o no"
         NARRATIVE = "narrative", "Narrativa"
+        BOND = "bond", "Vínculo"
 
     agent = models.ForeignKey(
         Agent, on_delete=models.CASCADE, related_name="products", verbose_name="agente"
@@ -30,7 +31,7 @@ class Product(models.Model):
     questions = models.PositiveSmallIntegerField(
         "preguntas",
         default=0,
-        help_text="Preguntas incluidas; 0 en los productos narrativos.",
+        help_text="Preguntas incluidas; 0 en los productos narrativos y de vínculo.",
     )
     price = models.DecimalField("precio", max_digits=8, decimal_places=2)
     description = models.TextField(
@@ -61,6 +62,7 @@ class Product(models.Model):
             models.CheckConstraint(
                 condition=(
                     models.Q(kind="narrative", questions=0)
+                    | models.Q(kind="bond", questions=0)
                     | models.Q(kind__in=["questions", "binary"], questions__gt=0)
                 ),
                 name="product_kind_questions_coherent",
@@ -81,9 +83,10 @@ class Product(models.Model):
             if self.kind != spread.kind:
                 errors["kind"] = "El tipo debe coincidir con el de la tirada."
             slots = list(spread.positions.values_list("question_index", flat=True))
-            if self.kind == self.Kind.NARRATIVE:
+            if self.kind in (self.Kind.NARRATIVE, self.Kind.BOND):
+                label = "narrativa" if self.kind == self.Kind.NARRATIVE else "de vínculo"
                 if self.questions != 0:
-                    errors["questions"] = "Una lectura narrativa no lleva preguntas."
+                    errors["questions"] = f"Una lectura {label} no lleva preguntas."
                 if any(slot for slot in slots):
                     errors["questions"] = "Su tirada no puede tener preguntas."
             elif self.questions != max(slots, default=0):
