@@ -424,3 +424,97 @@ class SidebarPermissionTests(TestCase):
         self.assertNotContains(self.client.get("/admin/"), "Conversaciones")
 
 
+class ReadingAdminFeedbackTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        get_user_model().objects.create_superuser("admin", "admin@example.com", "test-pass-123")
+        self.client.force_login(get_user_model().objects.get(username="admin"))
+        self.deck = Deck.objects.get(slug="marsella")
+
+    def _reading(self, **overrides):
+        values = {
+            "deck": self.deck,
+            "conversation": None,
+            "question": "¿qué hago?",
+            "cards": [],
+            "bubbles": ["original one", "original two"],
+        }
+        values.update(overrides)
+        return Reading.objects.create(**values)
+
+    def test_lab_detail_shows_editor_beside_readonly_original(self):
+        reading = self._reading()
+        response = self.client.get(reverse("admin:core_reading_change", args=[reading.pk]))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn('name="edited_bubbles_0"', html)
+        self.assertIn('name="edited_bubbles_1"', html)
+        self.assertIn("original one", html)
+
+    def test_whatsapp_detail_has_no_editor(self):
+        agent = Agent.objects.create(
+            deck=self.deck, slug="tarota", name="Tarota", persona_prompt="p", reading_prompt="r"
+        )
+        product = Product.objects.create(
+            agent=agent, slug="consulta", name="Consulta", questions=1, price="195"
+        )
+        conversation = Conversation.objects.create(
+            agent=agent, phone="5215512345678", product=product
+        )
+        reading = self._reading(conversation=conversation, product=product)
+        response = self.client.get(reverse("admin:core_reading_change", args=[reading.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('name="edited_bubbles_0"', response.content.decode())
+
+    def _post_edit(self, reading, edits, **extra):
+        data = {
+            "conversation": "",
+            "spread": "",
+            "product": "",
+            "question_index": "0",
+            "question": "¿qué hago?",
+            "verdict": "",
+            "edited_bubbles_0": edits[0],
+            "edited_bubbles_1": edits[1],
+        }
+        data.update(extra)
+        return self.client.post(
+            reverse("admin:core_reading_change", args=[reading.pk]), data
+        )
+
+    def test_blank_edited_bubble_is_rejected_and_stores_nothing(self):
+        reading = self._reading()
+        response = self._post_edit(reading, ["corrected one", "  "])
+        self.assertEqual(response.status_code, 200)
+        reading.refresh_from_db()
+        self.assertEqual(reading.edited_bubbles, [])
+        self.assertEqual(reading.bubbles, ["original one", "original two"])
+
+    def test_unchanged_save_stores_no_edited_copy(self):
+        reading = self._reading()
+        response = self._post_edit(reading, ["original one", "original two"])
+        self.assertEqual(response.status_code, 302)
+        reading.refresh_from_db()
+        self.assertEqual(reading.edited_bubbles, [])
+
+    def test_editor_save_keeps_question_cards_and_verdict(self):
+        cards = [{"id": "mago", "name": "El Mago", "position": "la situación", "reversed": False}]
+        reading = self._reading(cards=cards, verdict="si")
+        response = self._post_edit(
+            reading,
+            ["corrected one", "corrected two"],
+            question="tampered question",
+            verdict="no_por_ahora",
+            bubbles='["tampered"]',
+            cards='[{"id": "torre"}]',
+        )
+        self.assertEqual(response.status_code, 302)
+        reading.refresh_from_db()
+        self.assertEqual(reading.question, "¿qué hago?")
+        self.assertEqual(reading.verdict, "si")
+        self.assertEqual(reading.cards, cards)
+        self.assertEqual(reading.bubbles, ["original one", "original two"])
+        self.assertEqual(reading.edited_bubbles, ["corrected one", "corrected two"])
+
+

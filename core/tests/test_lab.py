@@ -45,6 +45,15 @@ class ReadingLabModelTests(TestCase):
         reading.refresh_from_db()
         self.assertIsNone(reading.spread_id)
 
+    def test_edited_bubbles_default_empty_and_leave_original_untouched(self):
+        reading = self._reading(bubbles=["original"])
+        self.assertEqual(reading.edited_bubbles, [])
+        reading.edited_bubbles = ["corrected"]
+        reading.save(update_fields=["edited_bubbles"])
+        reading.refresh_from_db()
+        self.assertEqual(reading.bubbles, ["original"])
+        self.assertEqual(reading.edited_bubbles, ["corrected"])
+
     def test_admin_origin_is_lab_without_conversation(self):
         from django.contrib import admin
 
@@ -404,5 +413,82 @@ class ReadingLabDetailsTests(TestCase):
         trace = self.client.session["lab_chat"][0]["trace"]
         self.assertTrue(trace["fake"])
         self.assertEqual(Reading.objects.count(), 0)
+
+
+class ReadingLabFeedbackTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_superuser(
+            "labfeedback", "labfeedback@example.com", "pw"
+        )
+        self.client.force_login(self.user)
+        self.agent = Agent.objects.create(
+            deck=Deck.objects.get(slug="marsella"),
+            slug="lab-feedback-agent",
+            name="Lab Feedback Agent",
+            persona_prompt="PERSONA",
+            reading_prompt="LECTURA",
+            model="test/model",
+        )
+
+    def _draw(self):
+        return self.client.post(
+            reverse("admin:core_lab"),
+            {"action": "draw", "spread": "una-pregunta", "question_1": "a"},
+        )
+
+    def _save_edit(self, reading, edits):
+        return self.client.post(
+            reverse("admin:core_lab"),
+            {
+                "action": "save_edit",
+                "spread": "una-pregunta",
+                "agent": self.agent.slug,
+                "reading": str(reading.pk),
+                "edited_0": edits[0],
+                "edited_1": edits[1],
+            },
+        )
+
+    @patch("core.lab.reading.read")
+    def test_real_run_turn_has_editor_and_save_persists_edited_copy(self, read):
+        read.return_value = reading.Reading(["b1", "b2"])
+        self._draw()
+        response = self.client.post(
+            reverse("admin:core_lab"), {"action": "read", "spread": "una-pregunta"}
+        )
+        row = Reading.objects.get()
+        self.assertEqual(self.client.session["lab_chat"][0]["reading_id"], row.pk)
+        self.assertContains(response, 'name="edited_0"')
+        response = self._save_edit(row, ["corrected one", "b2"])
+        self.assertEqual(response.status_code, 302)
+        row.refresh_from_db()
+        self.assertEqual(row.bubbles, ["b1", "b2"])
+        self.assertEqual(row.edited_bubbles, ["corrected one", "b2"])
+        response = self.client.get(reverse("admin:core_lab"))
+        self.assertContains(response, "corrected one")
+
+    def test_sin_coste_turn_has_no_editor_and_saves_nothing(self):
+        self._draw()
+        response = self.client.post(
+            reverse("admin:core_lab"),
+            {"action": "read", "spread": "una-pregunta", "fake": "on"},
+        )
+        self.assertEqual(Reading.objects.count(), 0)
+        self.assertIsNone(self.client.session["lab_chat"][0]["reading_id"])
+        self.assertNotContains(response, 'name="edited_0"')
+
+    @patch("core.lab.reading.read")
+    def test_blank_lab_edit_is_rejected(self, read):
+        read.return_value = reading.Reading(["b1", "b2"])
+        self._draw()
+        self.client.post(
+            reverse("admin:core_lab"), {"action": "read", "spread": "una-pregunta"}
+        )
+        row = Reading.objects.get()
+        response = self._save_edit(row, ["corrected one", "   "])
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "debe tener texto")
+        row.refresh_from_db()
+        self.assertEqual(row.edited_bubbles, [])
 
 

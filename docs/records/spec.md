@@ -245,6 +245,10 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
   flags 5-word visual copies and third-party feeling verbs; a fresh 10-reading batch
   re-scored 18.95/25 (18.5 excluding example-echo cases). Open residual: Marsella visual
   fidelity (invented figures on pip cards).
+- Lab readings keep the agent's original bubbles immutable beside the latest operator
+  correction in `edited_bubbles` — editable per bubble (same count and order, no blanks)
+  in the live lab chat and on the saved lab reading detail, never on WhatsApp readings
+  or Sin coste runs, with question, cards and verdict unchanged by an edit save.
 
 ## Rules every card inherits
 

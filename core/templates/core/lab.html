@@ -79,7 +79,22 @@
       <div class="lab-chat">
         {% for turn in chat %}
           <p class="lab-user">{{ turn.question }}</p>
-          {% for bubble in turn.bubbles %}<p class="lab-bot">{{ bubble }}</p>{% endfor %}
+          {% if turn.reading_id %}
+            {% for pair in turn.pairs %}
+              <p class="lab-bot">{{ pair.original }}</p>
+              <textarea name="edited_{{ forloop.counter0 }}" form="lab-edit-{{ turn.reading_id }}" rows="3" cols="60" class="lab-input" aria-label="Burbuja editada {{ forloop.counter }}">{{ pair.edited }}</textarea>
+            {% endfor %}
+            <form id="lab-edit-{{ turn.reading_id }}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="spread" value="{{ spread.slug }}">
+              <input type="hidden" name="agent" value="{{ agent.slug }}">
+              <input type="hidden" name="action" value="save_edit">
+              <input type="hidden" name="reading" value="{{ turn.reading_id }}">
+              <button type="submit" class="button">Guardar edición</button>
+            </form>
+          {% else %}
+            {% for bubble in turn.bubbles %}<p class="lab-bot">{{ bubble }}</p>{% endfor %}
+          {% endif %}
           {% if turn.verdict %}<p class="lab-verdict">Veredicto: {{ turn.verdict }}</p>{% endif %}
           {% if turn.trace %}
             <details class="lab-trace">
