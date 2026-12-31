@@ -7,7 +7,7 @@ tags:
 type: guide
 status: active
 source: templates://django/django-testing-contract.md
-version: 2026-10-28+28a9c8d
+version: 2026-12-31+edb9cfa
 
 ---
 
@@ -189,7 +189,7 @@ venv
 
 ```text
 # testing
-selenium==4.51.0   # only testing extra — no pytest/pytest-django
+selenium==4.54.0   # only testing extra — no pytest/pytest-django
 ```
 
 Ensure `grep -i pytest requirements.txt` is empty (also check `requirements-dev.txt` if it exists). Never add `pytest`/`pytest-django` even to `requirements-dev.txt` — it signals endorsement.
@@ -238,18 +238,21 @@ Create in your Django project (not in vault):
 
 ```yaml
 name: test-contract
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   test-contract-guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: chmod +x .opencode/commands/guard.sh && ./.opencode/commands/guard.sh
   deps-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: google/osv-scanner-action/osv-scanner-action@v2.7.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
             scan
@@ -257,9 +260,19 @@ jobs:
             -L requirements.txt
 ```
 
+> The `push` trigger is scoped to `main`: a branch push with an open PR would
+> otherwise fire both the push and pull_request runs and mail twice. A branch
+> without a PR is audited when the PR opens.
+
 > `deps-audit` checks the **declared pins** against OSV, so a CVE in a pinned
 > package fails the PR. It cannot see Debian packages inside the image — the OS
 > half of the baseline stays manual (see [Security Baseline](./django-security-baseline.md)).
+
+> **Pin every installed package — direct and transitive — or scan a lock file.**
+> The scanner resolves transitive dependencies itself and can pick an older,
+> vulnerable release than the one pip installs, turning `deps-audit` red on
+> every push until the transitive pin is declared. The audited graph must be
+> the shipped graph; bump a pin explicitly when you upgrade.
 
 > Tests run **only** locally and in prod — not in GitHub. CI runs the contract guard and the dependency audit; it does not execute the suite.
 
@@ -356,7 +369,7 @@ False positives avoided: import check is anchored `^\s*(import pytest|from pytes
 - [ ] Append the `IS_TESTING` security override at the **end** of `settings.py` (§2.2) — with `SECURE_SSL_REDIRECT` on, tests otherwise return `301`
 - [ ] Guard Selenium E2E tests with a browser-presence skip (§2.2) — containers have no browser
 - [ ] Add `/.venv/` to `.gitignore` (keep `.*/` + `openspec/changes/*` pair — see [django-project-setup](./django-project-setup.md) §4; verify via `git check-ignore -v .pytest_cache` and `git check-ignore -v .opencode/test`)
-- [ ] Ensure `requirements.txt` has no pytest (only `selenium==4.51.0` if needed) — `grep -i pytest` empty
+- [ ] Ensure `requirements.txt` has no pytest (only `selenium==4.54.0` if needed) — `grep -i pytest` empty
 - [ ] Add `guard.sh` + workflow **in Django project** (force-add with `git add -f`), set `test-contract-guard` required in branch protection
 - [ ] Update project docs (`django-project-setup.md` §9 etc.) — no `pytest` run instructions in `docs/**/*.md`
 - [ ] **If using OpenSpec:** create `testing-contract` spec + update `admin-list-performance` Purpose+Requirement, `openspec validate --strict` valid
