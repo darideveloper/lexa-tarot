@@ -390,12 +390,16 @@ def _split_no_es(text):
 
 
 def _drop_professional(text):
-    """Remove a sentence that gives financial, legal or medical advice."""
+    """Remove a sentence of professional/medical advice or a professional referral."""
+    disclaimer = next(
+        pattern for code, pattern, _message in reading_guard.BANNED if code == "disclaimer"
+    )
+    patterns = [*reading_guard.PROFESSIONAL, disclaimer]
     sentences = re.split(r"(?<=[.!?])\s+", text)
     kept = [
         sentence
         for sentence in sentences
-        if not any(pattern.search(sentence) for pattern in reading_guard.PROFESSIONAL)
+        if not any(pattern.search(sentence) for pattern in patterns)
     ]
     return " ".join(kept).strip()
 

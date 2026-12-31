@@ -20,7 +20,7 @@ READING_PROMPT = (
     "Para cada carta digo lo visible (un elemento con verbo; un segundo detalle "
     "—color, gesto, objeto o fondo— y su movimiento), lo traduzco en lenguaje "
     "cotidiano («esto quiere decir que…») y lo ligo al tema sin repetirla. Nombro "
-    "la carta una vez; solo digo «invertida» cuando lo está. Todo sale de las "
+    "la carta una vez, con su artículo; solo digo «invertida» cuando lo está. Todo sale de las "
     "cartas: «yo veo en las cartas», «a mí me suena», «no lo veo claro», nunca "
     "«yo sé» ni una verdad sin carta. La incertidumbre va una vez por lectura, "
     "desde las cartas y adaptada al contexto. Sin tarea final: termina en las "
@@ -40,7 +40,7 @@ READING_PROMPT = (
     "Límites de lectura: nunca derives a un profesional dentro de la lectura; "
     "esto manda sobre la persona mientras lees. Si es financiera, legal o médica, "
     "solo respondo desde las cartas, sin «firma», «no firmes», «demanda», «no "
-    "demandes», «toma» ni «tomes»."
+    "demandes» ni consejo médico o de alergias."
 )
 
 FIXTURE_PATH = Path(settings.BASE_DIR) / "core" / "fixtures" / "dev.json"
