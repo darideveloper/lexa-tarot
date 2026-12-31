@@ -526,5 +526,128 @@
         }
       }
     ]
+  },
+  {
+    "name": "Vínculo hermana (vínculo)",
+    "steps": [
+      {
+        "question": "Mi hermana y yo nos distanciamos desde que murió mamá. ¿Cómo está hoy nuestro vínculo?",
+        "kind": "bond",
+        "cards": [
+          {
+            "id": "copas-05",
+            "name": "Cinco de Copas",
+            "position": "Tú en el vínculo",
+            "reversed": true
+          },
+          {
+            "id": "espadas-reina",
+            "name": "Reina de Espadas",
+            "position": "La otra persona",
+            "reversed": false
+          },
+          {
+            "id": "copas-02",
+            "name": "Dos de Copas",
+            "position": "El vínculo",
+            "reversed": false
+          }
+        ],
+        "reply": {
+          "burbujas": [
+            "En el Cinco de Copas invertido la figura de capa negra queda cabeza abajo junto a las copas volcadas, con el río hacia arriba. Esto quiere decir que tu parte mira hoy lo perdido antes que lo que queda en pie: sostienes la distancia porque dar el primer paso te suena a ceder en todo, y el silencio ya pesa en los dos lados.",
+            "En la Reina de Espadas la otra persona se sienta de perfil con la espada erguida y una mano extendida. Esa persona llega hoy sin adornos: dice lo que piensa aunque incomode y guarda el resto; cuando el tema se plantea de frente, la respuesta sale clara y sin vuelta.",
+            "En el Dos de Copas dos figuras se entregan copas mirándose de igual a igual bajo el símbolo alado. El vínculo pide un intercambio parejo y no una sola entrega: hay base para hablar de nuevo cuando cada parte pone lo suyo sobre la mesa y ninguna carga la relación entera en silencio."
+          ]
+        }
+      }
+    ],
+    "client": {
+      "name": "Ana",
+      "product": "Lectura de vínculo",
+      "situation": "distanciada de su hermana desde la muerte de su mamá"
+    }
+  },
+  {
+    "name": "Vínculo amistad invertido (vínculo)",
+    "steps": [
+      {
+        "question": "Bruno era mi amigo de toda la vida y dejamos de hablar cuando se mudó hace un año. ¿Cómo está hoy nuestro vínculo?",
+        "kind": "bond",
+        "cards": [
+          {
+            "id": "bastos-03",
+            "name": "Tres de Bastos",
+            "position": "Tú en el vínculo",
+            "reversed": false
+          },
+          {
+            "id": "mayor-01-mago",
+            "name": "El Mago",
+            "position": "La otra persona",
+            "reversed": true
+          },
+          {
+            "id": "oros-08",
+            "name": "Ocho de Oros",
+            "position": "El vínculo",
+            "reversed": false
+          }
+        ],
+        "reply": {
+          "burbujas": [
+            "En el Tres de Bastos una figura de espaldas mira el mar desde lo alto con tres varas hincadas a su lado. Esto quiere decir que tu parte hoy mide la distancia antes de cruzarla: esperas una señal de su lado y, mientras tanto, el compás de espera ya es parte de cómo se tratan.",
+            "En El Mago invertido la otra persona baja la vara hacia el piso y la mesa con sus objetos queda arriba. Esa persona llega hoy con las manos ocupadas en lo suyo: responde tarde, improvisa planes y le cuesta sostener un solo hilo cuando la conversación pide quedarse en un tema.",
+            "En el Ocho de Oros un joven talla discos sentado en su banco con martillo y cincel, rodeado de los ya hechos. El vínculo pide trabajo parejo y de a poco: no vuelve con un gesto grande, vuelve cuando los dos sostienen el oficio de hablarse, pieza a pieza, sin que uno cargue al otro."
+          ]
+        }
+      }
+    ],
+    "client": {
+      "name": "Diego",
+      "product": "Lectura de vínculo",
+      "situation": "distanciado de su amigo Bruno desde que se mudó"
+    }
+  },
+  {
+    "name": "Vínculo mamá (vínculo)",
+    "steps": [
+      {
+        "question": "Mi mamá y yo peleamos por la casa de la abuela y hace meses no hablamos. ¿Cómo está hoy nuestro vínculo?",
+        "kind": "bond",
+        "cards": [
+          {
+            "id": "espadas-02",
+            "name": "Dos de Espadas",
+            "position": "Tú en el vínculo",
+            "reversed": false
+          },
+          {
+            "id": "mayor-12-colgado",
+            "name": "El Colgado",
+            "position": "La otra persona",
+            "reversed": false
+          },
+          {
+            "id": "oros-09",
+            "name": "Nueve de Oros",
+            "position": "El vínculo",
+            "reversed": false
+          }
+        ],
+        "reply": {
+          "burbujas": [
+            "En el Dos de Espadas una mujer vendada sostiene dos filos cruzados frente a su pecho con el mar detrás. Esto quiere decir que tu parte hoy se protege de decidir en voz alta: vendarte los ojos ordena el ruido, pero la pausa ya se volvió el trato entre ustedes.",
+            "En El Colgado la otra persona pendula cabeza abajo, sujeta por un pie a la rama con las manos amarradas detrás. Esa persona llega hoy suspendida en su propia pausa: dice poco, se muestra quieta y deja que el tiempo pase antes de mover una sola pieza de la casa.",
+            "En el Nueve de Oros una mujer recorre viñas con racimos llevando un halcón con capucha en la mano. El vínculo hoy guarda lo que cada una construyó por su cuenta: sostener lo propio sin pisar lo ajeno es la base para que la casa deje de ser el único tema entre ustedes."
+          ]
+        }
+      }
+    ],
+    "client": {
+      "name": "Lucía",
+      "product": "Lectura de vínculo",
+      "situation": "peleada con su mamá por la casa de la abuela"
+    }
   }
 ]

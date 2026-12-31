@@ -32,6 +32,17 @@ PRODUCT_CATALOG = (
         ),
     },
     {
+        "slug": "vinculo",
+        "name": "Lectura de vínculo",
+        "spread_slug": "vinculo",
+        "price": Decimal("145"),
+        "intake": ["nombre", "fecha de nacimiento", "situación"],
+        "description": (
+            "Tu vínculo en tres cartas: tú en el vínculo, la otra persona y "
+            "cómo está el vínculo hoy, sea tu pareja, tu familia o una amistad."
+        ),
+    },
+    {
         "slug": "consulta",
         "name": "Consulta",
         "spread_slug": "consulta",

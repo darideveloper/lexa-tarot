@@ -234,6 +234,13 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
 - Los cinco productos cuestan 45/125/195/295/395, todos terminados en 5, sembrados por
   `seed_products` desde `PRODUCT_CATALOG`.
 
+## Reading services
+
+- Lectura de vínculo is a third slot-0 kind (`bond`): 3 cards (tú en el vínculo, la otra
+  persona, el vínculo), 180–240 words in 3 bubbles, $145, with its own instruction,
+  kind-gated closing voice and guard band (120–300/3); its first scored batch averaged
+  20.0/25.
+
 ## Rules every card inherits
 
 - One door: `handle_inbound(payload)` in `core/channels/inbound.py` owns the inbound reaction

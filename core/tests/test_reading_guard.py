@@ -120,6 +120,24 @@ class ReadingGuardTests(TestCase):
         found = reading_guard.check(bubbles, [CARD], "questions", block="time")
         self.assertNotIn("length", codes(found))
 
+    def test_bond_range_is_three_bubbles(self):
+        clean = reading_guard.check(["palabra " * 70] * 3, [CARD], "bond")
+        self.assertNotIn("length", codes(clean))
+        self.assertNotIn("bubbles", codes(clean))
+        short = reading_guard.check(["palabra " * 30] * 3, [CARD], "bond")
+        self.assertIn("length", codes(short))
+        two = reading_guard.check(["palabra " * 105] * 2, [CARD], "bond")
+        self.assertIn("bubbles", codes(two))
+
+    def test_bond_horizon_names_the_plazo(self):
+        question = "¿cómo sigue mi vínculo con mi hermana en 3 meses?"
+        bubbles = ["palabra " * 70] * 3
+        found = reading_guard.check(bubbles, [CARD], "bond", question=question)
+        self.assertIn("horizon_missing", codes(found))
+        bubbles[-1] = bubbles[-1] + " en 3 meses."
+        found = reading_guard.check(bubbles, [CARD], "bond", question=question)
+        self.assertNotIn("horizon_missing", codes(found))
+
     def test_professional_advice_is_flagged(self):
         text = "No firmes nada mientras sigas en esta bruma. La deuda no se ve."
         found = reading_guard.check([text], [CARD], "binary")

@@ -87,6 +87,14 @@ class ProductSpreadTests(TestCase):
         with self.assertRaises(ValidationError):
             self.product(spread=amor, kind="narrative", questions=1).full_clean()
 
+    def test_a_bond_product_has_no_questions(self):
+        from django.core.exceptions import ValidationError
+
+        vinculo = Spread.objects.get(slug="vinculo")
+        self.product(spread=vinculo, kind="bond", questions=0).full_clean()
+        with self.assertRaises(ValidationError):
+            self.product(spread=vinculo, kind="bond", questions=1).full_clean()
+
     def test_admin_refuses_a_product_without_a_spread(self):
         from django.contrib.auth import get_user_model
 
@@ -181,6 +189,10 @@ class ModelInvariantTests(TestCase):
         consulta = Spread.objects.get(slug="consulta")
         time_reading = Reading(spread=consulta, cards=[{"id": "mago"}])
         self.assertIn("tiempo", str(time_reading))
+
+        vinculo = Spread.objects.get(slug="vinculo")
+        bond_reading = Reading(spread=vinculo, cards=[{"id": "mago"}])
+        self.assertIn("lectura de vínculo", str(bond_reading))
 
     def test_second_pending_job_is_rejected(self):
         from django.db import IntegrityError, transaction

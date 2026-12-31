@@ -175,6 +175,17 @@ class ReadingLabViewTests(TestCase):
         self.assertEqual({card["question_index"] for card in cards}, {0})
         self.assertContains(response, "Lectura de amor")
 
+    def test_bond_draws_three_cards(self):
+        response = self.client.post(
+            reverse("admin:core_lab"),
+            {"action": "draw", "spread": "vinculo", "situation": "mi hermana y yo"},
+        )
+        cards = self.client.session["lab_cards"]
+        self.assertEqual(len(cards), 3)
+        self.assertEqual({card["question_index"] for card in cards}, {0})
+        self.assertContains(response, "Lectura de vínculo")
+        self.assertContains(response, 'id="id_situation"')
+
     def test_sidebar_has_the_lab_link(self):
         response = self.client.get(reverse("admin:index"))
         self.assertContains(response, reverse("admin:core_lab"))
@@ -261,6 +272,17 @@ class ReadingLabChatTests(TestCase):
         self.assertEqual(row.question_index, 0)
         self.assertEqual(row.question, "estamos distantes")
         self.assertEqual(len(row.cards), 6)
+
+    @patch("core.lab.reading.read")
+    def test_read_bond_uses_the_situation(self, read):
+        read.return_value = reading.Reading(["b1"])
+        self._draw("vinculo", situation="mi hermana y yo")
+        self._read("vinculo")
+        row = Reading.objects.get()
+        self.assertEqual(row.question_index, 0)
+        self.assertEqual(row.question, "mi hermana y yo")
+        self.assertEqual(len(row.cards), 3)
+        self.assertEqual(row.spread.kind, "bond")
 
     def test_read_without_a_draw_is_an_error(self):
         response = self._read("una-pregunta")

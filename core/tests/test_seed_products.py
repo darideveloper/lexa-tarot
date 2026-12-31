@@ -16,14 +16,14 @@ class SeedProductsTests(TestCase):
             persona_prompt="p",
             reading_prompt="r",
         )
-        # The data migrations seed all five spreads, una-pregunta included.
-        for slug in ("una-pregunta", "sino", "consulta", "larga", "amor"):
+        # The data migrations seed all six spreads, una-pregunta included.
+        for slug in ("una-pregunta", "sino", "consulta", "larga", "amor", "vinculo"):
             self.assertTrue(Spread.objects.filter(slug=slug).exists(), slug)
 
     def test_seeds_the_whole_catalog(self):
         call_command("seed_products")
 
-        self.assertEqual(Product.objects.filter(agent=self.agent).count(), 5)
+        self.assertEqual(Product.objects.filter(agent=self.agent).count(), 6)
         for entry in PRODUCT_CATALOG:
             product = Product.objects.get(agent=self.agent, slug=entry["slug"])
             self.assertEqual(product.name, entry["name"])
@@ -44,7 +44,7 @@ class SeedProductsTests(TestCase):
 
         call_command("seed_products")
 
-        self.assertEqual(Product.objects.filter(agent=self.agent).count(), 5)
+        self.assertEqual(Product.objects.filter(agent=self.agent).count(), 6)
         consulta.refresh_from_db()
         self.assertEqual(consulta.price, Decimal("205"))
 
