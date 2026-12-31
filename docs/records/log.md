@@ -57,3 +57,6 @@ Decided: docs/decisions/0014-pricing-ends-in-5.md
 ## lectura-vinculo-quality — 2026-12-30
 Shipped: quality pass on vínculo readings from the GLM-5.3 review — Lo visible told in own words (never the deck phrase), guard flags 5-word visual copies, third-party feeling verbs and the «destino fijo» echo, and stops reading ages as plazos, the bond closing weighs both threads and answers the concrete doubt, the situación reaches the prompt once and chat takes `--birthdate`; fresh 10-reading batch re-scored 18,95/25; review pass (local — prod unproven, self-reviewed); commit 7efe16c en daridev.
 Follow-up: fidelidad visual Marsella (figuras inventadas en cartas de naipe)
+
+## lab-reading-feedback — 2026-12-31
+Shipped: Lab reading feedback editor — original bubbles immutable beside the latest per-bubble edited copy (`edited_bubbles`, no history) in the Lecturas detail and the live lab chat; WhatsApp readings and Sin coste runs excluded, question/cards/verdict unchanged by an edit save; suite 64 OK, review pass (local — prod unproven, self-reviewed).
