@@ -64,3 +64,7 @@ Decided: docs/decisions/0015-drop-disclaimer-sentences.md
 
 ## sync-prompts-target-env — 2026-12-30
 Shipped: prod DB prompt sync applied via tunnel (sync_prompts --apply on postgresql-lexa); second dry-run Sin cambios and independent prod read show agent.reading carrying the allergy clause at 340 words; review skipped — proof prod sync verified.
+
+## reading-images — 2026-12-31
+Shipped: Lab reading scenes via queued FLUX image jobs with generated deck backs and Spaces-ready storage (filesystem fallback until the follow-up); commit bd3184e pushed, review pass (local — prod unproven, self-reviewed), evidence 2/2 attached.
+Follow-up: #17788
