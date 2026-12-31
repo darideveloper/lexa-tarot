@@ -29,6 +29,28 @@ def next_run_at(agent, last_inbound):
     return wake
 
 
+def enqueue_image(*, batch, reading_ids, spread_name, cards, situation="", questions=()):
+    """Queue one scene generation per lab batch; a pending job for the same
+    batch wins, so regenerate clicks never pile up duplicate work. Lab jobs
+    carry no conversation, so the pending-per-kind index cannot dedupe them.
+    """
+    for pending in Job.objects.filter(kind=Job.Kind.IMAGE, status=Job.Status.PENDING):
+        if pending.payload.get("batch") == str(batch):
+            return pending
+    return Job.objects.create(
+        kind=Job.Kind.IMAGE,
+        conversation=None,
+        payload={
+            "batch": str(batch),
+            "reading_ids": list(reading_ids),
+            "spread_name": spread_name,
+            "cards": cards,
+            "situation": situation,
+            "questions": list(questions),
+        },
+    )
+
+
 def enqueue_respond(conversation, run_at):
     """Upsert the pending `respond` job: the last message wins the burst."""
     pending = Job.objects.filter(

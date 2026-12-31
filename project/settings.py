@@ -159,13 +159,37 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 
+# Uploaded images (deck backs, generated scenes). Spaces in prod replaces
+# the filesystem root; the URL prefix stays for the dev server.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# --- Object storage (DigitalOcean Spaces) ----------------------------------
+# Empty bucket = local filesystem (dev/tests, never in the test suite). Prod
+# sets the four DO_SPACES_* keys and generated images persist in the bucket;
+# staticfiles stay on Whitenoise.
+DO_SPACES_BUCKET = os.getenv("DO_SPACES_BUCKET", "")
+DO_SPACES_REGION = os.getenv("DO_SPACES_REGION", "")
+DO_SPACES_KEY = os.getenv("DO_SPACES_KEY", "")
+DO_SPACES_SECRET = os.getenv("DO_SPACES_SECRET", "")
+
 staticfiles_backend = (
     "django.contrib.staticfiles.storage.StaticFilesStorage"
     if IS_TESTING
     else "whitenoise.storage.CompressedManifestStaticFilesStorage"
 )
+if DO_SPACES_BUCKET and not IS_TESTING:
+    AWS_ACCESS_KEY_ID = DO_SPACES_KEY
+    AWS_SECRET_ACCESS_KEY = DO_SPACES_SECRET
+    AWS_STORAGE_BUCKET_NAME = DO_SPACES_BUCKET
+    AWS_S3_REGION_NAME = DO_SPACES_REGION
+    AWS_S3_ENDPOINT_URL = f"https://{DO_SPACES_REGION}.digitaloceanspaces.com"
+    AWS_DEFAULT_ACL = "public-read"
+    default_storage_backend = "storages.backends.s3boto3.S3Boto3Storage"
+else:
+    default_storage_backend = "django.core.files.storage.FileSystemStorage"
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": {"BACKEND": default_storage_backend},
     "staticfiles": {"BACKEND": staticfiles_backend},
 }
 
@@ -184,6 +208,7 @@ GOWA_WEBHOOK_SECRET = os.getenv("GOWA_WEBHOOK_SECRET", "")
 # --- LLM (OpenRouter) -----------------------------------------------------
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "anthropic/claude-haiku-5.5")
+IMAGE_MODEL = os.getenv("IMAGE_MODEL", "black-forest-labs/flux-3-1-image")
 
 # --- Admin (Unfold) -------------------------------------------------------
 # Explicit navigation: the dashboard is six models and one operator. Add a link

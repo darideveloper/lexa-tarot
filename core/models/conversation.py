@@ -104,6 +104,7 @@ class Job(models.Model):
         RESPOND = "respond", "Responder"
         DELIVER = "deliver", "Entregar lectura"
         SUMMARIZE = "summarize", "Resumir"
+        IMAGE = "image", "Imagen"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pendiente"
