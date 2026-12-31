@@ -1,0 +1,5 @@
+# deps-audit ignores — each entry needs a reason and an exit condition.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+reason = "No fixed Pillow release yet (13.0.0 is latest, fix unreleased upstream); ImageMath unused in this app - Pillow is only Django ImageField validation. Remove when Pillow ships a fixed release and bump the pin."
