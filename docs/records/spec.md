@@ -254,6 +254,8 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
 
 - Lab readings generate one shared scene per batch (FLUX via OpenRouter Images, queued on Job/worker, stored on `Reading.image` with the deck back on `Deck.back_image`); Sin coste never generates, failed generations keep the readings, and WhatsApp delivery stays pending.
 
+- Prod generated images persist in Spaces via the canonical `STORAGE_AWS`/`AWS_*` env (static+media under `AWS_PROJECT_FOLDER`); deck backs are operator assets on `Deck.back_image` and a dedicated `WORKER=true` worker service claims lab/image jobs in prod.
+
 ## Rules every card inherits
 
 - One door: `handle_inbound(payload)` in `core/channels/inbound.py` owns the inbound reaction
