@@ -71,3 +71,6 @@ Shipped: Lab reading feedback editor — original bubbles immutable beside the l
 ## reading-images — 2026-12-31
 Shipped: Lab reading scenes via queued FLUX image jobs with generated deck backs and Spaces-ready storage (filesystem fallback until the follow-up); commit bd3184e pushed, review pass (local — prod unproven, self-reviewed), evidence 2/2 attached.
 Follow-up: #17788
+
+## lab-reading-feedback — re-shipped 2026-12-31
+Shipped: Lab shows only the edit fields on both lab surfaces (original bubbles stored immutable, not displayed); suite 66 OK, review pass (local — prod unproven, self-reviewed).
