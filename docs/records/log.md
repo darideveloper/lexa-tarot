@@ -61,3 +61,6 @@ Follow-up: fidelidad visual Marsella (figuras inventadas en cartas de naipe)
 ## medical-allergy-reading-rule — 2026-12-30
 Shipped: ban on medical/allergy advice in readings — agent.reading allergy clause inside the 340-word cap (all three copies validate), guard families for medicine directives, allergen food and allergy/health claims plus disclaimer referral synonyms dropped by _soften; 185 tests OK, review pass (local — prod unproven, self-reviewed); commit 37a0481 en daridev; prod DB prompt sync pending deploy (sync_prompts --apply).
 Decided: docs/decisions/0015-drop-disclaimer-sentences.md
+
+## sync-prompts-target-env — 2026-12-30
+Shipped: prod DB prompt sync applied via tunnel (sync_prompts --apply on postgresql-lexa); second dry-run Sin cambios and independent prod read show agent.reading carrying the allergy clause at 340 words; review skipped — proof prod sync verified.
