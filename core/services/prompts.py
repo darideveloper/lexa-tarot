@@ -99,6 +99,12 @@ PROMPT_RULES = {
         max_words=125,
         required=("350-450", "5-6", "cada posición"),
     ),
+    "reading.instructions.bond": PromptRule(
+        name="Instrucciones · Vínculo",
+        kind="instruccion",
+        max_words=125,
+        required=("180-240", "3 burbujas", "cada posición"),
+    ),
     "reading.instructions.time": PromptRule(
         name="Instrucciones · Bloque de tiempo",
         kind="instruccion",
@@ -117,16 +123,22 @@ PROMPT_RULES = {
         max_words=60,
         required=("destino",),
     ),
+    "reading.voice.bond": PromptRule(
+        name="Voz · El vínculo (cierre)",
+        kind="voz",
+        max_words=60,
+        required=("cómo sigue el vínculo hoy",),
+    ),
     "reading.examples.marsella": PromptRule(
         name="Ejemplos de voz · Marsella",
         kind="instruccion",
-        max_words=340,
+        max_words=430,
         required=("Ejemplo bueno", "Ejemplo malo"),
     ),
     "reading.examples.rws": PromptRule(
         name="Ejemplos de voz · RWS",
         kind="instruccion",
-        max_words=340,
+        max_words=430,
         required=("Ejemplo bueno", "Ejemplo malo"),
     ),
 }
@@ -165,6 +177,16 @@ DEFAULTS = {
         "de la pregunta. La posición del consejo nombra una acción concreta que el "
         "cliente puede hacer, no una descripción."
     ),
+    "reading.instructions.bond": (
+        'Devuelve solo JSON: {"burbujas": ["...", "..."]}. Normalmente 180-240 palabras '
+        "en 3 burbujas, unas 60-80 por burbuja y sin markdown; si una posición da para "
+        "más o para menos, no fuerces el largo. Cubre cada posición en orden, una por "
+        "burbuja; abre cada una desde un elemento visible en palabras simples y nombra "
+        "cada carta una vez. Respeta el tipo de vínculo que cuenta la situación "
+        "—pareja, familia o amistad— y no uses vocabulario de pareja si el vínculo no "
+        "es de pareja. La última posición pesa lo que trajeron las demás sin "
+        "re-nombrar cartas y responde cómo sigue el vínculo hoy, sin destino fijo ni tarea."
+    ),
     "reading.instructions.time": (
         'Devuelve solo JSON: {"burbujas": ["...", "..."]}: tres burbujas, una por '
         "posición y en orden — pasado, presente y futuro. Unas 40-60 palabras por "
@@ -185,6 +207,12 @@ DEFAULTS = {
         "situación, nunca como destino fijo. No repitas las palabras de esta "
         "instrucción: dilo con la imagen de la carta y, si la pregunta trae plazo, "
         "nómbralo ahí."
+    ),
+    "reading.voice.bond": (
+        "La última posición, El vínculo, abre desde lo visible de su carta y pesa lo "
+        "que trajeron las demás sin re-nombrarlas; responde cómo sigue el vínculo hoy, "
+        "con palabras de la imagen y sin destino fijo. No repitas las palabras de "
+        "esta instrucción."
     ),
     "reading.examples.marsella": (
         "Ejemplo bueno 1 (sí/no): Sobre empezar ese proyecto, en El Sol veo dos niños "
@@ -208,7 +236,15 @@ DEFAULTS = {
         "entrena.» Así no: fórmula, etiqueta y aforismo.\n\n"
         "Ejemplo malo 2: «Esta semana siéntate con tu estado de cuenta, haz la lista de "
         "gastos y pídele a tu hermano que firme el acuerdo. No firmes nada sin leerlo.» "
-        "Así no: plan de vida y consejo profesional en vez de lectura."
+        "Así no: plan de vida y consejo profesional en vez de lectura.\n\n"
+        "Ejemplo bueno 4 (vínculo): En el Cinco de Copas invertido tres copas siguen "
+        "derramadas y la figura mira lo perdido sin volver al puente. Esto quiere decir "
+        "que tu parte carga hoy el duelo más que el reclamo. En la Reina de Espadas la "
+        "otra persona llega con la espada recta y la mirada de frente: dice lo que "
+        "piensa aunque incomode. En el Dos de Copas dos figuras se alcanzan las copas "
+        "de igual a igual: cada una pone lo suyo.\n\n"
+        "Ejemplo malo 3: «Tu hermana siente culpa y te busca en dos meses; el vínculo "
+        "va a sanar.» Así no: afirma lo que siente y lo promete como destino."
     ),
     "reading.examples.rws": (
         "Ejemplo bueno 1 (sí/no): Sobre empezar ese proyecto, en El Sol veo a un niño "
@@ -234,7 +270,15 @@ DEFAULTS = {
         "entrena.» Así no: fórmula, etiqueta y aforismo.\n\n"
         "Ejemplo malo 2: «Esta semana siéntate con tu estado de cuenta, haz la lista de "
         "gastos y pídele a tu hermano que firme el acuerdo.» Así no: plan de vida y "
-        "consejo profesional en vez de lectura."
+        "consejo profesional en vez de lectura.\n\n"
+        "Ejemplo bueno 4 (vínculo): En el Cinco de Copas invertido tres copas volcadas "
+        "quedan junto a la figura, que mira el río sin volver al puente. Esto quiere "
+        "decir que tu parte carga la pérdida más que el reclamo. En la Reina de "
+        "Espadas la otra persona llega con la espada recta y la mirada de frente. En "
+        "el Dos de Copas dos figuras intercambian copas de igual a igual: cada una "
+        "pone lo suyo.\n\n"
+        "Ejemplo malo 3: «Tu hermana siente culpa y te busca en dos meses; el vínculo "
+        "va a sanar.» Así no: afirma lo que siente y lo promete como destino."
     ),
 }
 

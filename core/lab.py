@@ -73,7 +73,7 @@ def _question_fields(spread):
 
 def _draw(spread, deck_obj):
     used = set()
-    if spread.kind == Spread.Kind.NARRATIVE:
+    if spread.kind in (Spread.Kind.NARRATIVE, Spread.Kind.BOND):
         cards = deck.draw_spread(spread, deck_obj, exclude=used)
         for card in cards:
             card["question_index"] = 0
@@ -97,7 +97,7 @@ def _draw(spread, deck_obj):
 def _groups(spread, cards, questions):
     if not cards:
         return []
-    if spread.kind == Spread.Kind.NARRATIVE:
+    if spread.kind in (Spread.Kind.NARRATIVE, Spread.Kind.BOND):
         return [{"title": spread.name, "cards": cards}]
     groups = []
     time_cards = [card for card in cards if card["question_index"] == 0]
@@ -173,7 +173,7 @@ def _read(agent, deck_obj, spread, cards, questions, situation, fake=False):
         trace["seconds"] = round(time.monotonic() - started, 2)
         return result, trace
 
-    if spread.kind == Spread.Kind.NARRATIVE:
+    if spread.kind in (Spread.Kind.NARRATIVE, Spread.Kind.BOND):
         question = situation or spread.name
         result, trace = call(question, cards)
         results.append((0, question, cards, result, trace))

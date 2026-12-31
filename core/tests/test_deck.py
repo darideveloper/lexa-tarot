@@ -156,6 +156,17 @@ class DeckModelTests(TestCase):
         SpreadPosition.objects.filter(spread=spread).update(question_index=0)
         spread.full_clean()
 
+    def test_bond_has_no_questions(self):
+        from django.core.exceptions import ValidationError
+
+        spread = self.spread(slug="qa-vinculo", kind="bond")
+        SpreadPosition.objects.create(spread=spread, order=1, label="El vínculo", question_index=1)
+        with self.assertRaises(ValidationError):
+            spread.full_clean()
+
+        SpreadPosition.objects.filter(spread=spread).update(question_index=0)
+        spread.full_clean()
+
     def test_questions_spread_needs_slots(self):
         from django.core.exceptions import ValidationError
 

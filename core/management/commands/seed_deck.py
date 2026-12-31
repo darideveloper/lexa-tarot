@@ -1,4 +1,4 @@
-"""Seed the cards of each deck and the five spreads into the database.
+"""Seed the cards of each deck and the six spreads into the database.
 
 Safe by default: creates what is missing by slug and reports the counts, so an
 operator's edits are never overwritten. `--force` is the deliberate reset: it
@@ -75,6 +75,16 @@ SPREADS = (
             ("Lo que no estás viendo", 0),
             ("El consejo", 0),
             ("Hacia dónde va", 0),
+        ),
+    },
+    {
+        "slug": "vinculo",
+        "name": "Lectura de vínculo",
+        "kind": "bond",
+        "positions": (
+            ("Tú en el vínculo", 0),
+            ("La otra persona", 0),
+            ("El vínculo", 0),
         ),
     },
 )
@@ -203,7 +213,7 @@ def deck_row(slug):
 
 
 class Command(BaseCommand):
-    help = "Crea las cartas que falten de cada baraja y las cinco tiradas."
+    help = "Crea las cartas que falten de cada baraja y las seis tiradas."
 
     def add_arguments(self, parser):
         parser.add_argument(

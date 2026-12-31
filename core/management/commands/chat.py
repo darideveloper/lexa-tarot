@@ -74,7 +74,7 @@ class Command(BaseCommand):
         used = set()
         slots = set(spread.positions.values_list("question_index", flat=True))
         draws = []
-        if spread.kind != Spread.Kind.NARRATIVE and 0 in slots:
+        if spread.kind not in (Spread.Kind.NARRATIVE, Spread.Kind.BOND) and 0 in slots:
             draws.append((reading.TIME_QUESTION, 0))
         questions = spread.question_count()
         if questions:

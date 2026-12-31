@@ -32,7 +32,7 @@
       <input type="hidden" name="agent" value="{{ agent.slug }}">
       <input type="hidden" name="action" value="draw">
 
-      {% if spread.kind == "narrative" %}
+      {% if spread.kind == "narrative" or spread.kind == "bond" %}
         <p>
           <label for="id_situation">Situación</label><br>
           <textarea id="id_situation" name="situation" rows="3" cols="60" class="lab-input">{{ situation }}</textarea>

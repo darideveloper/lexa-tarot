@@ -185,6 +185,7 @@ class Spread(models.Model):
         QUESTIONS = "questions", "Por preguntas"
         BINARY = "binary", "Sí o no"
         NARRATIVE = "narrative", "Narrativa"
+        BOND = "bond", "Vínculo"
 
     slug = models.SlugField("identificador", unique=True)
     name = models.CharField("nombre", max_length=80)
@@ -214,12 +215,13 @@ class Spread(models.Model):
         """Layout problems for a set of question slots (shared with the admin)."""
         errors = []
         questions = sorted({slot for slot in slots if slot > 0})
-        if kind == cls.Kind.NARRATIVE:
+        if kind in (cls.Kind.NARRATIVE, cls.Kind.BOND):
             if questions:
-                errors.append("Una tirada narrativa no tiene preguntas.")
+                label = "narrativa" if kind == cls.Kind.NARRATIVE else "de vínculo"
+                errors.append(f"Una tirada {label} no tiene preguntas.")
             return errors
         if not questions:
-            errors.append("Solo la narrativa se tira sin preguntas.")
+            errors.append("Solo la narrativa y el vínculo se tiran sin preguntas.")
             return errors
         if questions != list(range(1, len(questions) + 1)):
             errors.append("Las preguntas van de 1 a N sin huecos.")
@@ -264,7 +266,7 @@ class SpreadPosition(models.Model):
         "pregunta",
         default=1,
         help_text=(
-            "1..N; 0 en la narrativa y en el bloque de tiempo "
+            "1..N; 0 en la narrativa, el vínculo y en el bloque de tiempo "
             "(pasado/presente/futuro), que va antes de la pregunta 1."
         ),
     )
