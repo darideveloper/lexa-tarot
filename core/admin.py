@@ -76,7 +76,7 @@ def _card_strip(cards, deck_obj):
 
 
 class EditedBubblesWidget(forms.Widget):
-    """One textarea per original bubble, showing the original beside its edit."""
+    """One textarea per bubble, prefilled with its current edited text."""
 
     def __init__(self, originals=(), attrs=None):
         super().__init__(attrs)
@@ -91,11 +91,10 @@ class EditedBubblesWidget(forms.Widget):
         base_id = (attrs or {}).get("id", f"id_{name}")
         return format_html_join(
             "",
-            '<p><span>{}</span><br>'
-            '<textarea name="{}_{}" id="{}_{}" rows="3" cols="60">{}</textarea></p>',
+            '<p><textarea name="{}_{}" id="{}_{}" rows="3" cols="60">{}</textarea></p>',
             (
-                (original, name, i, base_id, i, text)
-                for i, (original, text) in enumerate(zip(self.originals, texts))
+                (name, i, base_id, i, text)
+                for i, text in enumerate(texts)
             ),
         )
 
@@ -754,6 +753,15 @@ class ReadingAdmin(ModelAdminUnfoldBase):
     @admin.display(description="Vista de las cartas")
     def card_images(self, obj):
         return _card_images(obj.cards, obj.deck)
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is not None and obj.conversation_id is None:
+            fieldsets = [
+                (name, {**opts, "fields": ("edited_bubbles",)} if name == "Burbujas" else opts)
+                for name, opts in fieldsets
+            ]
+        return fieldsets
 
     def get_readonly_fields(self, request, obj=None):
         readonly = list(super().get_readonly_fields(request, obj))

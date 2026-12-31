@@ -452,6 +452,15 @@ class ReadingAdminFeedbackTests(TestCase):
         self.assertIn('name="edited_bubbles_1"', html)
         self.assertIn("original one", html)
 
+    def test_lab_detail_shows_only_edit_fields(self):
+        reading = self._reading()
+        response = self.client.get(reverse("admin:core_reading_change", args=[reading.pk]))
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn('name="edited_bubbles_0"', html)
+        self.assertEqual(html.count("original one"), 1)
+        self.assertEqual(html.count("original two"), 1)
+
     def test_whatsapp_detail_has_no_editor(self):
         agent = Agent.objects.create(
             deck=self.deck, slug="tarota", name="Tarota", persona_prompt="p", reading_prompt="r"

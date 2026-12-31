@@ -249,6 +249,8 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
   correction in `edited_bubbles` — editable per bubble (same count and order, no blanks)
   in the live lab chat and on the saved lab reading detail, never on WhatsApp readings
   or Sin coste runs, with question, cards and verdict unchanged by an edit save.
+- In the lab only the edit fields are shown; the original bubbles remain stored immutable
+  in the database but are not displayed beside the editor.
 
 - Lab readings generate one shared scene per batch (FLUX via OpenRouter Images, queued on Job/worker, stored on `Reading.image` with the deck back on `Deck.back_image`); Sin coste never generates, failed generations keep the readings, and WhatsApp delivery stays pending.
 
