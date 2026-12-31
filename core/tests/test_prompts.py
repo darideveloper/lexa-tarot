@@ -201,6 +201,54 @@ class PromptTests(TestCase):
             prompts.validate_prompt(key, prompts.DEFAULTS[key])
             self.assertIn("vínculo", prompts.DEFAULTS[key])
 
+    def test_reading_prompt_orders_own_words_for_lo_visible(self):
+        from core.management.commands.seed_agent import READING_PROMPT
+
+        clause = "tus propias palabras"
+        forbidden = "descríbelo con sus mismos elementos"
+        fields = fixture_fields()
+        prompts.validate_prompt("agent.reading", fields["reading_prompt"])
+        self.assertIn(clause, fields["reading_prompt"])
+        self.assertNotIn(forbidden, fields["reading_prompt"])
+        self.assertIn(clause, READING_PROMPT)
+        self.assertNotIn(forbidden, READING_PROMPT)
+        pack = json.loads(
+            Path("core/fixtures/prompts.json").read_text(encoding="utf-8")
+        )
+        reading_row = next(r for r in pack if r["key"] == "agent.reading")
+        self.assertIn(clause, reading_row["text"])
+        self.assertNotIn(forbidden, reading_row["text"])
+
+    def test_other_person_voice_separates_arrival_from_feeling(self):
+        rule = prompts.PROMPT_RULES["reading.voice.other_person"]
+        text = prompts.DEFAULTS["reading.voice.other_person"]
+        prompts.validate_prompt("reading.voice.other_person", text)
+        self.assertGreaterEqual(rule.max_words, 80)
+        self.assertIn("llega con el ánimo bajo", text)
+        self.assertIn("se siente desanimado", text)
+        pack = json.loads(
+            Path("core/fixtures/prompts.json").read_text(encoding="utf-8")
+        )
+        row = next(r for r in pack if r["key"] == "reading.voice.other_person")
+        self.assertEqual(row["text"], text)
+
+    def test_bond_instruction_weighs_and_answers_the_doubt(self):
+        text = prompts.DEFAULTS["reading.instructions.bond"]
+        prompts.validate_prompt("reading.instructions.bond", text)
+        self.assertIn("un hilo de cada una", text)
+        self.assertIn("la duda concreta de la situación", text)
+        self.assertNotIn("destino fijo", text)
+        voice = prompts.DEFAULTS["reading.voice.bond"]
+        prompts.validate_prompt("reading.voice.bond", voice)
+        self.assertNotIn("destino fijo", voice)
+        self.assertIn("cierra sin promesas", voice)
+
+    def test_bond_examples_model_weighing_and_bad_feelings(self):
+        for key in ("reading.examples.marsella", "reading.examples.rws"):
+            prompts.validate_prompt(key, prompts.DEFAULTS[key])
+            self.assertIn("Ejemplo malo 4", prompts.DEFAULTS[key])
+            self.assertIn("se siente desanimado", prompts.DEFAULTS[key])
+
     def test_prompt_text_returns_empty_for_an_unknown_key(self):
         self.assertEqual(prompts.prompt_text("no.existe"), "")
 

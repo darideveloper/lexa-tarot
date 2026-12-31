@@ -707,6 +707,18 @@ class ReadingPromptTests(DeckCatalogMixin, TestCase):
         self.assertIn("LECTURA", kwargs["prompt"])
         self.assertEqual(kwargs["model"], "test/model")
 
+    @patch("core.management.commands.chat.reading.read")
+    def test_chat_passes_birthdate_to_client(self, read):
+        read.return_value = reading.Reading(["ok"])
+        self._agent()
+        with patch("sys.stdin", StringIO("1\n¿qué hago?\n")):
+            call_command(
+                "chat", fake=True, birthdate="1997-05-12", stdout=StringIO()
+            )
+        self.assertEqual(
+            read.call_args.kwargs["client"]["birthdate"], "1997-05-12"
+        )
+
 
 class ReadingCatalogTests(DeckCatalogMixin, TestCase):
     CARDS = [
@@ -725,6 +737,21 @@ class ReadingCatalogTests(DeckCatalogMixin, TestCase):
             reading.build_messages(
                 "q", self.CARDS, "questions", prompt="P", catalog=catalog
             )
+
+    def test_build_messages_dedupes_situation_when_it_is_the_question(self):
+        situation = "mi hermana y yo no hablamos"
+        messages = reading.build_messages(
+            situation,
+            self.CARDS,
+            "bond",
+            prompt="P",
+            catalog=self.marsella(),
+            client={"name": "Ana", "situation": situation},
+        )
+        text = _ct(messages[1])
+        self.assertEqual(text.count(situation), 1)
+        self.assertIn("- Nombre: Ana", text)
+        self.assertNotIn("- Situación:", text)
 
     def test_build_messages_hides_the_deck_action(self):
         catalog = {
