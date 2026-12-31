@@ -955,7 +955,7 @@ visuales; 0021 fija Haiku como modelo por defecto; 0024 crea `Deck` y añade las
 `data/deck-rws.json` y `static/cards/<deck>/*.webp` viajan en
 la imagen y `collectstatic` sirve las imágenes; `seed_deck` nunca corre en deploy y `check_deck` se
 puede llamar a mano o desde CI (todavía no está en `start.sh`). El laboratorio es una vista del admin:
-no añade un proceso. Las imágenes generadas (dorso y escenas) viven en el storage por defecto: DigitalOcean Spaces (S3) cuando `DO_SPACES_BUCKET` está configurado y filesystem local en dev/test; los estáticos siguen compilados con Whitenoise en la imagen. El worker sigue siendo un proceso aparte, con el mismo código y la misma base de
+no añade un proceso. Las imágenes generadas (dorso y escenas) y los estáticos viven en el storage por defecto: DigitalOcean Spaces (S3) vía la convención canónica `STORAGE_AWS`/`AWS_*` (prefijo `AWS_PROJECT_FOLDER`; `collectstatic` en build con los ARG declarados) y filesystem local en dev/test. El worker sigue siendo un proceso aparte, con el mismo código y la misma base de
 datos, y sigue sin llamar al motor. El desarrollo local levanta web y worker en tmux con `./dev.sh` y
 `portless`.
 
