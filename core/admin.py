@@ -91,7 +91,7 @@ class EditedBubblesWidget(forms.Widget):
         base_id = (attrs or {}).get("id", f"id_{name}")
         return format_html_join(
             "",
-            '<p><textarea name="{}_{}" id="{}_{}" rows="3" cols="60">{}</textarea></p>',
+            '<p><textarea name="{}_{}" id="{}_{}" rows="4" cols="60">{}</textarea></p>',
             (
                 (name, i, base_id, i, text)
                 for i, text in enumerate(texts)
