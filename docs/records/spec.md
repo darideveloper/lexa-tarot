@@ -250,6 +250,8 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
   in the live lab chat and on the saved lab reading detail, never on WhatsApp readings
   or Sin coste runs, with question, cards and verdict unchanged by an edit save.
 
+- Lab readings generate one shared scene per batch (FLUX via OpenRouter Images, queued on Job/worker, stored on `Reading.image` with the deck back on `Deck.back_image`); Sin coste never generates, failed generations keep the readings, and WhatsApp delivery stays pending.
+
 ## Rules every card inherits
 
 - One door: `handle_inbound(payload)` in `core/channels/inbound.py` owns the inbound reaction

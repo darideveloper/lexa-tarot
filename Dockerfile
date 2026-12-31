@@ -23,8 +23,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Pinned in requirements.txt — do not upgrade pip/setuptools/wheel here.
 RUN pip install --no-cache-dir -r requirements.txt
 
-# collectstatic must run as production (DEBUG=False). No storage ARGs: v1 has no
-# S3 and Whitenoise compiles static files into the image.
+# collectstatic must run as production (DEBUG=False). Whitenoise compiles
+# static files into the image; only the non-secret Spaces bucket/region are
+# build args — the access keys stay runtime env, never baked into the image.
+ARG DO_SPACES_BUCKET=
+ARG DO_SPACES_REGION=
+ENV DO_SPACES_BUCKET=$DO_SPACES_BUCKET \
+    DO_SPACES_REGION=$DO_SPACES_REGION
 RUN SECRET_KEY=change-me-build-only-000000000000000000000000000000 \
     DEBUG=False \
     python manage.py collectstatic --noinput

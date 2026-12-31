@@ -67,3 +67,7 @@ Shipped: prod DB prompt sync applied via tunnel (sync_prompts --apply on postgre
 
 ## lab-reading-feedback — 2026-12-31
 Shipped: Lab reading feedback editor — original bubbles immutable beside the latest per-bubble edited copy (`edited_bubbles`, no history) in the Lecturas detail and the live lab chat; WhatsApp readings and Sin coste runs excluded, question/cards/verdict unchanged by an edit save; suite 64 OK, review pass (local — prod unproven, self-reviewed).
+
+## reading-images — 2026-12-31
+Shipped: Lab reading scenes via queued FLUX image jobs with generated deck backs and Spaces-ready storage (filesystem fallback until the follow-up); commit bd3184e pushed, review pass (local — prod unproven, self-reviewed), evidence 2/2 attached.
+Follow-up: #17788
