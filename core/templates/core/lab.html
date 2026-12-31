@@ -100,7 +100,6 @@
           <p class="lab-user">{{ turn.question }}</p>
           {% if turn.reading_id %}
             {% for pair in turn.pairs %}
-              <p class="lab-bot">{{ pair.original }}</p>
               <textarea name="edited_{{ forloop.counter0 }}" form="lab-edit-{{ turn.reading_id }}" rows="3" cols="60" class="lab-input" aria-label="Burbuja editada {{ forloop.counter }}">{{ pair.edited }}</textarea>
             {% endfor %}
             <form id="lab-edit-{{ turn.reading_id }}" method="post">
