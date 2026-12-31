@@ -467,6 +467,16 @@ class ReadingLabFeedbackTests(TestCase):
         response = self.client.get(reverse("admin:core_lab"))
         self.assertContains(response, "corrected one")
 
+    @patch("core.lab.reading.read")
+    def test_real_run_turn_shows_only_edit_fields(self, read):
+        read.return_value = reading.Reading(["b1", "b2"])
+        self._draw()
+        response = self.client.post(
+            reverse("admin:core_lab"), {"action": "read", "spread": "una-pregunta"}
+        )
+        self.assertContains(response, 'name="edited_0"')
+        self.assertNotContains(response, 'class="lab-bot"')
+
     def test_sin_coste_turn_has_no_editor_and_saves_nothing(self):
         self._draw()
         response = self.client.post(
