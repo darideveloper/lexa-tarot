@@ -64,3 +64,6 @@ Decided: docs/decisions/0015-drop-disclaimer-sentences.md
 
 ## sync-prompts-target-env — 2026-12-30
 Shipped: prod DB prompt sync applied via tunnel (sync_prompts --apply on postgresql-lexa); second dry-run Sin cambios and independent prod read show agent.reading carrying the allergy clause at 340 words; review skipped — proof prod sync verified.
+
+## lab-reading-feedback — 2026-12-31
+Shipped: Lab reading feedback editor — original bubbles immutable beside the latest per-bubble edited copy (`edited_bubbles`, no history) in the Lecturas detail and the live lab chat; WhatsApp readings and Sin coste runs excluded, question/cards/verdict unchanged by an edit save; suite 64 OK, review pass (local — prod unproven, self-reviewed).

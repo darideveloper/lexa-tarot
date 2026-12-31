@@ -61,6 +61,12 @@ class Reading(models.Model):
         help_text="Solo en sí/no; nunca dos veredictos contradictorios.",
     )
     bubbles = models.JSONField("burbujas", default=list, blank=True)
+    edited_bubbles = models.JSONField(
+        "burbujas editadas",
+        default=list,
+        blank=True,
+        help_text="Copia corregida en el laboratorio; las burbujas originales no cambian.",
+    )
     delivered_at = models.DateTimeField("entregada", null=True, blank=True)
     created_at = models.DateTimeField("creada", auto_now_add=True)
 

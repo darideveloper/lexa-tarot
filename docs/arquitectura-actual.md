@@ -247,9 +247,10 @@ flowchart LR
 | Prompt | `Prompt` es la fuente en runtime para persona, lectura, instrucciones (binario con veredicto y lean, vínculo de 3 burbujas), voces, tiempo y `reading.examples.marsella` / `reading.examples.rws` (4 lecturas buenas + 3 anti cada uno, con el par de vínculo). `Agent.persona_prompt` / `reading_prompt` quedan como respaldo. El admin de **Agentes** es un atajo editable: lee y escribe el mismo `Prompt`; el historial vive en **Prompts**. `seed_agent` siembra desde el fixture, `PromptVersion` guarda cada cambio y `dump_prompts` / `sync_prompts` mueven el pack entre entornos. `reading_guard` marca la salida y `reading_eval --deck <baraja>` corre el baseline/real con el fixture de esa baraja; `reading.read` recibe los hechos del cliente, sanea el historial y repara hasta tres veces con los issues concretos; una copia del mazo se regenera con palabras clave, y sanea «no es X, es Y», el consejo profesional y el médico/de alergias. |
 | Modelo | El laboratorio exige agente y pasa `Agent.model` (Haiku por defecto); `chat` cae a `settings.LLM_MODEL` si no hay agente activo |
 | Chat | Pregunta a la derecha, burbujas del LLM a la izquierda, veredicto con su etiqueta legible en sí/no |
+| Edición | En el chat del laboratorio (turnos de una corrida real) y en la ficha de una `Reading` guardada del laboratorio (`conversation=NULL`) la operadora puede corregir el texto de cada burbuja del agente, una por burbuja y en el mismo orden; se guarda solo la última copia en `edited_bubbles`, junto a las `bubbles` originales inmutables y sin historial. Sin coste no tiene editor porque no guarda `Reading`, y las lecturas de WhatsApp no se editan así. Una burbuja en blanco se rechaza sin guardar nada, y al guardar la edición no cambian la pregunta/situación, las cartas ni el veredicto |
 | Amor | Usa la **situación** como pregunta y las 6 posiciones narrativas |
 | Vínculo | Usa la **situación** como pregunta (lleva el tipo de vínculo) y las 3 posiciones del vínculo: tú, la otra persona y el vínculo |
-| Guardado | Una `Reading` por bloque: el tiempo (`question_index=0`) y cada pregunta: `deck`, `spread`, `question_index`, `question`, `cards`, `verdict`, `bubbles`; `conversation=NULL`; `delivered_at=NULL` |
+| Guardado | Una `Reading` por bloque: el tiempo (`question_index=0`) y cada pregunta: `deck`, `spread`, `question_index`, `question`, `cards`, `verdict`, `bubbles` (con `edited_bubbles` vacío); `conversation=NULL`; `delivered_at=NULL` |
 | Rastro | `reading.read(trace=...)` expone mensajes exactos, modelo, latencia y respuesta cruda en el panel de detalles |
 | Sin coste | Completion simulada: no llama a OpenRouter y **no guarda** `Reading` |
 | Binario | ✅ Campo `veredicto` en el JSON (solo `si`, `no_por_ahora`, `todavia_no`) + `lean` de la carta en el prompt; la duda se dice desde las cartas, sin fórmula. La variante orgánica se probó en el laboratorio en diciembre de 2026 y se retiró (sin toggle A/B) |
@@ -822,6 +823,7 @@ erDiagram
         json cards
         string verdict
         json bubbles
+        json edited_bubbles
         datetime delivered_at
         datetime created_at
     }

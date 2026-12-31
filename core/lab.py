@@ -129,7 +129,7 @@ def _stored_cards(cards):
 
 
 def _save(spread, deck_obj, index, question, cards, result):
-    Reading.objects.create(
+    return Reading.objects.create(
         conversation=None,
         deck=deck_obj,
         spread=spread,
@@ -191,20 +191,66 @@ def _read(agent, deck_obj, spread, cards, questions, situation, fake=False):
             results.append((index, question, group, result, trace))
             history.append({"question": question, "bubbles": result.bubbles})
 
+    saved = {}
     if not fake:
         for index, question, group, result, trace in results:
-            _save(spread, deck_obj, index, question, group, result)
+            saved[index] = _save(spread, deck_obj, index, question, group, result)
 
     verdicts = dict(Reading.Verdict.choices)
-    return [
-        {
-            "question": question,
-            "bubbles": result.bubbles,
-            "verdict": verdicts.get(result.verdict, ""),
-            "trace": trace,
-        }
-        for _, question, _, result, trace in results
+    turns = []
+    for index, question, _group, result, trace in results:
+        row = saved.get(index)
+        edited = list(row.edited_bubbles) if row else []
+        turns.append(
+            {
+                "question": question,
+                "bubbles": result.bubbles,
+                "pairs": [
+                    {
+                        "original": text,
+                        "edited": edited[i] if i < len(edited) else text,
+                    }
+                    for i, text in enumerate(result.bubbles)
+                ],
+                "reading_id": row.pk if row else None,
+                "verdict": verdicts.get(result.verdict, ""),
+                "trace": trace,
+            }
+        )
+    return turns
+
+
+def _save_edit(request):
+    """Persist a lab chat edit on its saved Reading; return an error or None."""
+    chat = request.session.get("lab_chat", [])
+    turn = next(
+        (t for t in chat if str(t.get("reading_id")) == request.POST.get("reading")),
+        None,
+    )
+    if turn is None:
+        return "Esa lectura no está en la conversación actual."
+    row = Reading.objects.filter(
+        pk=turn["reading_id"], conversation__isnull=True
+    ).first()
+    if row is None:
+        return "Esa lectura no está en la conversación actual."
+    cleaned = [
+        request.POST.get(f"edited_{i}", "").strip() for i in range(len(row.bubbles))
     ]
+    if cleaned == list(row.bubbles):
+        row.edited_bubbles = []
+    elif any(not text for text in cleaned):
+        return "Cada burbuja editada debe tener texto, una por burbuja original."
+    else:
+        row.edited_bubbles = cleaned
+    row.save(update_fields=["edited_bubbles"])
+    edited = list(row.edited_bubbles)
+    turn["pairs"] = [
+        {"original": text, "edited": edited[i] if i < len(edited) else text}
+        for i, text in enumerate(row.bubbles)
+    ]
+    request.session["lab_chat"] = chat
+    return None
 
 
 def lab_view(request):
@@ -240,7 +286,13 @@ def lab_view(request):
             return redirect(
                 f"{reverse('admin:core_lab')}?spread={spread.slug}&agent={agent.slug}"
             )
-        if action == "read":
+        if action == "save_edit":
+            error = _save_edit(request)
+            if error is None:
+                return redirect(
+                    f"{reverse('admin:core_lab')}?spread={spread.slug}&agent={agent.slug}"
+                )
+        elif action == "read":
             fake = request.POST.get("fake") == "on"
             if not session_ok or not cards:
                 error = "Tira las cartas primero."
