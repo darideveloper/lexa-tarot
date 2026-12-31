@@ -14,8 +14,12 @@ from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 from django.utils import timezone
 
-from core.models import Job, Message
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+
+from core.models import Job, Message, Reading
 from core.channels.gowa import enviar
+from core.services import images
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +131,8 @@ class Command(BaseCommand):
     def _dispatch(self, job):
         if job.kind == Job.Kind.RESPOND:
             self._respond(job)
+        elif job.kind == Job.Kind.IMAGE:
+            self._generate_image(job)
         else:
             # deliver / summarize arrive with phases 3 and 2.
             self.stdout.write(f"{job.kind} no implementado todavía; se marca terminado")
@@ -146,4 +152,26 @@ class Command(BaseCommand):
             direction=Message.Direction.OUT,
             body=text,
         )
+        job.status = Job.Status.DONE
+
+    def _generate_image(self, job):
+        payload = job.payload
+        readings = list(
+            Reading.objects.filter(id__in=payload.get("reading_ids") or []).order_by("id")
+        )
+        if not readings:
+            raise ValueError("image job sin lecturas")
+        raw = images.generate_scene_image(
+            deck=readings[0].deck,
+            spread_name=payload.get("spread_name", ""),
+            cards=payload.get("cards", []),
+            situation=payload.get("situation", ""),
+            questions=payload.get("questions", []),
+        )
+        batch = payload.get("batch") or str(readings[0].image_batch)
+        name = f"readings/scenes/{batch}.png"
+        if default_storage.exists(name):
+            default_storage.delete(name)
+        default_storage.save(name, ContentFile(raw))
+        Reading.objects.filter(id__in=[r.pk for r in readings]).update(image=name)
         job.status = Job.Status.DONE

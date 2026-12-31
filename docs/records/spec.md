@@ -246,6 +246,8 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
   re-scored 18.95/25 (18.5 excluding example-echo cases). Open residual: Marsella visual
   fidelity (invented figures on pip cards).
 
+- Lab readings generate one shared scene per batch (FLUX via OpenRouter Images, queued on Job/worker, stored on `Reading.image` with the deck back on `Deck.back_image`); Sin coste never generates, failed generations keep the readings, and WhatsApp delivery stays pending.
+
 ## Rules every card inherits
 
 - One door: `handle_inbound(payload)` in `core/channels/inbound.py` owns the inbound reaction

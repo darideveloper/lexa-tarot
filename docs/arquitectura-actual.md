@@ -149,7 +149,7 @@ flowchart TB
 |---|---|---|---|
 | **Entrada** | Traducir HTTP, admin o teclado a llamadas de servicio | `core/views.py`, `core/admin.py`, `core/management/commands/*` | No decide reglas de negocio |
 | **Dominio** | Debounce, horario, sorteo, tiradas, prompt, parseo y reacción a un mensaje | `core/services/queue.py`, `deck.py`, `reading.py`, `core/channels/inbound.py` | La lectura no toca DB; `deck` lee cartas y tiradas, no conoce productos |
-| **Integración** | Aislar el formato de GoWA y de OpenRouter | `core/channels/gowa.py`, `core/services/llm.py` | No conoce conversaciones ni estados |
+| **Integración** | Aislar el formato de GoWA y de OpenRouter (texto e imágenes) | `core/channels/gowa.py`, `core/services/llm.py`, `core/services/images.py` | No conoce conversaciones ni estados |
 | **Datos** | Estado transaccional, cola, barajas, tiradas y sus fixtures | `core/models/`, `core/migrations/`, `data/deck.json`, `data/deck-rws.json` | Las barajas son tablas; el JSON solo alimenta el seed y las migraciones |
 | **Pruebas** | Contrato de webhook, cola, mazo, lectura, laboratorio, prompts y admin | `core/tests/` (14 módulos + `helpers.py`) | No tocan la red ni Postgres: sqlite y `complete` inyectado |
 | **Externos** | WhatsApp y modelos | GoWA, Postgres, OpenRouter | n8n todavía no está conectado |
@@ -244,6 +244,7 @@ flowchart LR
 | Previews | Miniatura en `DeckCard`; cartas de la última lectura en `Spread` (ficha y lista); miniaturas en `Reading` (lista, ficha e inline) |
 | Tirada | Mismas reglas que la terminal: sin repetir, orientación 50 %, una carta por hueco |
 | Imágenes | `static/cards/<baraja>/<slug>.webp`, 78 cartas Lequart 1890 y 78 RWS 1909 de dominio público; invertida por CSS |
+| Escena | Tras cada lectura real (nunca Sin coste) el laboratorio encola un Job `image`; el worker compone la escena con el modelo de `IMAGE_MODEL` (FLUX low/1K/4:5 por defecto; referencias: frentes sorteados —invertidas rotadas— + dorso de la baraja) y guarda un único archivo compartido por todas las `Reading` del lote (`image_batch`, regenerable desde el laboratorio y desde Lecturas). Sin dorso o con rechazo del proveedor, el trabajo falla sin tocar las lecturas guardadas. El dorso se genera una vez por baraja con `generate_card_back` |
 | Prompt | `Prompt` es la fuente en runtime para persona, lectura, instrucciones (binario con veredicto y lean, vínculo de 3 burbujas), voces, tiempo y `reading.examples.marsella` / `reading.examples.rws` (4 lecturas buenas + 3 anti cada uno, con el par de vínculo). `Agent.persona_prompt` / `reading_prompt` quedan como respaldo. El admin de **Agentes** es un atajo editable: lee y escribe el mismo `Prompt`; el historial vive en **Prompts**. `seed_agent` siembra desde el fixture, `PromptVersion` guarda cada cambio y `dump_prompts` / `sync_prompts` mueven el pack entre entornos. `reading_guard` marca la salida y `reading_eval --deck <baraja>` corre el baseline/real con el fixture de esa baraja; `reading.read` recibe los hechos del cliente, sanea el historial y repara hasta tres veces con los issues concretos; una copia del mazo se regenera con palabras clave, y sanea «no es X, es Y», el consejo profesional y el médico/de alergias. |
 | Modelo | El laboratorio exige agente y pasa `Agent.model` (Haiku por defecto); `chat` cae a `settings.LLM_MODEL` si no hay agente activo |
 | Chat | Pregunta a la derecha, burbujas del LLM a la izquierda, veredicto con su etiqueta legible en sí/no |
@@ -262,7 +263,7 @@ Consulta y larga leen primero el bloque de tiempo (pasado, presente, futuro) com
 después una carta por pregunta.
 
 **Lo que el laboratorio no hace:** WhatsApp, pagos, intake, producto, corrección manual de una carta
-suelta y subida de imágenes desde el admin.
+suelta; el dorso de la baraja se genera con `generate_card_back` y se edita en Barajas.
 
 ---
 
@@ -641,6 +642,9 @@ ejecuta el motor y guarda lecturas, pero no mueve estados ni entrega por WhatsAp
 | laboratorio → motor / OpenRouter | `reading.read` + `llm.complete` con `Agent.model` | ✅ #16537 |
 | laboratorio → Postgres | `Reading` con `spread`, `deck` y `conversation=NULL` | ✅ #16537 |
 | laboratorio → imágenes | `static/cards/<baraja>/<slug>.webp` | ✅ #16537 |
+| laboratorio → escena | Job `image` en la tabla `jobs`; el worker genera y guarda en el storage por defecto | ✅ #17644 |
+| worker → OpenRouter (imágenes) | `POST /api/v1/images` vía `core/services/images.py`; reintentos del worker | ✅ #17644 |
+| admin → imágenes generadas | preview del dorso en Barajas y de la escena en Lecturas; regeneración por lote | ✅ #17644 |
 | admin → mazo y tiradas | `DeckCard`, `Spread` + inline de `SpreadPosition`; se desactiva, no se borra | ✅ #16493 |
 | admin → producto | `Product.spread` + `clean()` (kind y preguntas == huecos) | ✅ validación; el runtime aún no lo lee |
 | admin → worker | marcar pagado, forzar entrega | ❌ no existe |
@@ -683,6 +687,7 @@ erDiagram
         string slug UK
         string name
         text description
+        string back_image "ruta en el storage por defecto"
         bool active
     }
 
@@ -822,6 +827,8 @@ erDiagram
         json cards
         string verdict
         json bubbles
+        string image_batch "uuid del lote de laboratorio"
+        string image "escena compartida del lote, ruta en storage"
         datetime delivered_at
         datetime created_at
     }
@@ -946,7 +953,7 @@ visuales; 0021 fija Haiku como modelo por defecto; 0024 crea `Deck` y añade las
 `data/deck-rws.json` y `static/cards/<deck>/*.webp` viajan en
 la imagen y `collectstatic` sirve las imágenes; `seed_deck` nunca corre en deploy y `check_deck` se
 puede llamar a mano o desde CI (todavía no está en `start.sh`). El laboratorio es una vista del admin:
-no añade un proceso. El worker sigue siendo un proceso aparte, con el mismo código y la misma base de
+no añade un proceso. Las imágenes generadas (dorso y escenas) viven en el storage por defecto: DigitalOcean Spaces (S3) cuando `DO_SPACES_BUCKET` está configurado y filesystem local en dev/test; los estáticos siguen compilados con Whitenoise en la imagen. El worker sigue siendo un proceso aparte, con el mismo código y la misma base de
 datos, y sigue sin llamar al motor. El desarrollo local levanta web y worker en tmux con `./dev.sh` y
 `portless`.
 

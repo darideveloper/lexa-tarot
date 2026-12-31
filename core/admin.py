@@ -23,8 +23,9 @@ from core.models import (
     Spread,
     SpreadPosition,
 )
-from core.services import prompts
+from core.services import images, prompts
 from core.services.deck import card_image_path
+from core.services.queue import enqueue_image
 from project.admin_base import ModelAdminUnfoldBase
 
 
@@ -253,11 +254,27 @@ class PromptVersionAdmin(ModelAdminUnfoldBase):
 @admin.register(Deck)
 class DeckAdmin(ModelAdminUnfoldBase):
     sidebar_icon = "filter_vintage"
-    list_display = ("name", "slug", "active", "card_count")
+    list_display = ("name", "slug", "back_preview", "active", "card_count")
     list_filter = ("active",)
     search_fields = ("name", "slug")
     readonly_fields = ("slug",)
+    fieldsets = (
+        ("Dorso", {"fields": ("back_image",)}),
+        (None, {"fields": ("slug", "name", "description", "active")}),
+    )
     actions = ("deactivate", "reactivate")
+
+    @admin.display(description="Dorso")
+    def back_preview(self, obj):
+        if not obj or not obj.pk:
+            return "Guarda la baraja para ver el dorso."
+        if not obj.back_image:
+            return "Sin dorso: genera uno con generate_card_back."
+        return format_html(
+            '<img src="{}" alt="{}" style="height:96px;border-radius:.25rem;">',
+            obj.back_image.url,
+            obj.name,
+        )
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(cards_total=Count("cards"))
@@ -616,8 +633,10 @@ class ReadingAdmin(ModelAdminUnfoldBase):
         "question_index",
         "verdict",
         "card_strip",
+        "scene_thumb",
         "delivered_at",
     )
+    actions = ("regenerate_scene",)
     list_filter = (
         "verdict",
         ("product", RelatedOnlyFieldListFilter),
@@ -639,6 +658,9 @@ class ReadingAdmin(ModelAdminUnfoldBase):
         "delivered_at",
         "created_at",
         "card_images",
+        "image",
+        "image_batch",
+        "scene_preview",
     )
     fieldsets = (
         (
@@ -657,6 +679,7 @@ class ReadingAdmin(ModelAdminUnfoldBase):
                 )
             },
         ),
+        ("Escena", {"fields": ("scene_preview",)}),
         ("Cartas", {"fields": ("card_images", "cards")}),
         ("Burbujas", {"fields": ("bubbles",)}),
     )
@@ -672,6 +695,40 @@ class ReadingAdmin(ModelAdminUnfoldBase):
     @admin.display(description="Vista de las cartas")
     def card_images(self, obj):
         return _card_images(obj.cards, obj.deck)
+
+    @admin.display(description="Escena")
+    def scene_thumb(self, obj):
+        if not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="{}" style="height:40px;border-radius:.25rem;">',
+            obj.image.url,
+            obj,
+        )
+
+    @admin.display(description="Vista de la escena")
+    def scene_preview(self, obj):
+        if not obj or not obj.pk:
+            return "Guarda la lectura para ver la escena."
+        if not obj.image:
+            return "Sin escena todavía."
+        return format_html(
+            '<img src="{}" alt="{}" style="width:220px;border-radius:.4rem;">',
+            obj.image.url,
+            obj,
+        )
+
+    @admin.action(description="Regenerar escena")
+    def regenerate_scene(self, request, queryset):
+        batches = {}
+        readings = queryset.select_related("deck", "spread").order_by(
+            "image_batch", "question_index", "pk"
+        )
+        for reading in readings:
+            batches.setdefault(str(reading.image_batch), []).append(reading)
+        for batch_readings in batches.values():
+            enqueue_image(**images.scene_payload(batch_readings))
+        self.message_user(request, f"Escena en cola para {len(batches)} lote(s).")
 
 
 @admin.register(Job)

@@ -64,6 +64,25 @@
       </div>
     {% endfor %}
 
+    {% if scene_image %}
+      <h2>Escena</h2>
+      <figure class="lab-scene">
+        <img src="{{ scene_image }}" alt="Escena de la lectura">
+      </figure>
+    {% elif scene_state == "pending" %}
+      <p class="lab-scene-note">La escena se está generando; recarga en unos segundos.</p>
+    {% elif scene_state == "failed" %}
+      <p class="lab-scene-note">No se pudo generar la escena{% if scene_error %}: {{ scene_error }}{% endif %}</p>
+    {% endif %}
+    {% if reading_ids %}
+      <form method="post" class="lab-scene-regen">
+        {% csrf_token %}
+        <input type="hidden" name="spread" value="{{ spread.slug }}">
+        <input type="hidden" name="agent" value="{{ agent.slug }}">
+        <button type="submit" name="action" value="regenerate_image" class="button secondary">Regenerar escena</button>
+      </form>
+    {% endif %}
+
     {% if groups %}
       <form method="post" class="lab-read">
         {% csrf_token %}
@@ -172,6 +191,10 @@
   .lab-cards { display: flex; flex-wrap: wrap; gap: 1rem; margin: .5rem 0 1.5rem; }
   .lab-cards figure { margin: 0; width: 140px; text-align: center; }
   .lab-cards img { width: 140px; border-radius: .4rem; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  .lab-scene { margin: 1rem 0; }
+  .lab-scene img { width: min(420px, 100%); border-radius: .5rem; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+  .lab-scene-note { color: #555; font-style: italic; }
+  .lab-scene-regen { margin: .5rem 0 1rem; }
   .lab-cards img.reversed { transform: rotate(180deg); }
   .lab-cards figcaption { font-size: .8rem; margin-top: .3rem; }
 </style>

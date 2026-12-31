@@ -25,6 +25,12 @@ class Deck(models.Model):
     )
     name = models.CharField("nombre", max_length=80)
     description = models.TextField("nota", blank=True)
+    back_image = models.ImageField(
+        "dorso",
+        upload_to="decks/back/",
+        blank=True,
+        help_text="Un dorso por baraja: referencia de todas las escenas generadas con ella.",
+    )
     active = models.BooleanField(
         "activa", default=True, help_text="Una baraja inactiva no se ofrece."
     )

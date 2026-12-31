@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 
 from core.models.commerce import Product
@@ -61,6 +63,19 @@ class Reading(models.Model):
         help_text="Solo en sí/no; nunca dos veredictos contradictorios.",
     )
     bubbles = models.JSONField("burbujas", default=list, blank=True)
+    image_batch = models.UUIDField(
+        "lote de la escena",
+        default=uuid.uuid4,
+        editable=False,
+        db_index=True,
+        help_text="Lecturas del mismo lote de laboratorio comparten una sola escena.",
+    )
+    image = models.ImageField(
+        "escena",
+        upload_to="readings/scenes/",
+        blank=True,
+        help_text="Escena generada con las cartas del lote; vacía hasta que el trabajo de imagen termina.",
+    )
     delivered_at = models.DateTimeField("entregada", null=True, blank=True)
     created_at = models.DateTimeField("creada", auto_now_add=True)
 

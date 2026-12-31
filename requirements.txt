@@ -18,3 +18,14 @@ typing-extensions==4.16.0  # unfold type hints
 
 # admin
 django-unfold==0.77.1      # Admin theme (pinned — CSS selectors depend on it)
+
+# object storage — DigitalOcean Spaces in prod, filesystem fallback elsewhere
+django-storages==1.14.6
+boto3==1.45.11             # S3 client for Spaces
+Pillow==13.0.0             # ImageField validation
+
+# transitive — pinned to what pip installs, so osv-scanner audits the shipped graph
+botocore==1.45.11
+s3transfer==0.19.5
+jmespath==1.1.0
+python-dateutil==4.0.0

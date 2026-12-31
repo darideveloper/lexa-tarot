@@ -2,14 +2,16 @@
 
 import json
 import time
+import uuid
 
 from django.contrib import admin
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
 
-from core.models import Agent, Reading, Spread
-from core.services import deck, reading
+from core.models import Agent, Job, Reading, Spread
+from core.services import deck, images, reading
+from core.services.queue import enqueue_image
 
 SESSION_KEYS = (
     "lab_agent",
@@ -20,6 +22,7 @@ SESSION_KEYS = (
     "lab_cards",
     "lab_chat",
     "lab_fake",
+    "lab_reading_ids",
 )
 DRAW_KEYS = (
     "lab_deck",
@@ -29,6 +32,7 @@ DRAW_KEYS = (
     "lab_cards",
     "lab_chat",
     "lab_fake",
+    "lab_reading_ids",
 )
 
 
@@ -128,8 +132,8 @@ def _stored_cards(cards):
     return [{key: card[key] for key in keys} for card in cards]
 
 
-def _save(spread, deck_obj, index, question, cards, result):
-    Reading.objects.create(
+def _save(spread, deck_obj, index, question, cards, result, batch):
+    return Reading.objects.create(
         conversation=None,
         deck=deck_obj,
         spread=spread,
@@ -138,6 +142,7 @@ def _save(spread, deck_obj, index, question, cards, result):
         cards=_stored_cards(cards),
         verdict=result.verdict,
         bubbles=result.bubbles,
+        image_batch=batch,
     )
 
 
@@ -191,12 +196,27 @@ def _read(agent, deck_obj, spread, cards, questions, situation, fake=False):
             results.append((index, question, group, result, trace))
             history.append({"question": question, "bubbles": result.bubbles})
 
+    created = []
     if not fake:
-        for index, question, group, result, trace in results:
-            _save(spread, deck_obj, index, question, group, result)
+        batch = uuid.uuid4()
+        created = [
+            _save(spread, deck_obj, index, question, group, result, batch)
+            for index, question, group, result, trace in results
+        ]
+        enqueue_image(
+            batch=batch,
+            reading_ids=[reading.pk for reading in created],
+            spread_name=spread.name,
+            cards=_stored_cards(cards),
+            situation=situation,
+            questions=[
+                questions.get(f"question_{i}", "")
+                for i in range(1, spread.question_count() + 1)
+            ],
+        )
 
     verdicts = dict(Reading.Verdict.choices)
-    return [
+    chat = [
         {
             "question": question,
             "bubbles": result.bubbles,
@@ -205,6 +225,29 @@ def _read(agent, deck_obj, spread, cards, questions, situation, fake=False):
         }
         for _, question, _, result, trace in results
     ]
+    return chat, [reading.pk for reading in created]
+
+
+def _scene_context(reading_ids):
+    """Scene state for the last lab batch: ready image, pending, or failure."""
+    if not reading_ids:
+        return {}
+    readings = list(Reading.objects.filter(id__in=reading_ids))
+    with_image = next((r for r in readings if r.image), None)
+    if with_image is not None:
+        return {"scene_image": with_image.image.url}
+    batches = {str(r.image_batch) for r in readings}
+    jobs = [
+        job
+        for job in Job.objects.filter(kind=Job.Kind.IMAGE).order_by("-id")
+        if str(job.payload.get("batch")) in batches
+    ]
+    if any(job.status in (Job.Status.PENDING, Job.Status.RUNNING) for job in jobs):
+        return {"scene_state": "pending"}
+    failed = next((job for job in jobs if job.status == Job.Status.FAILED), None)
+    if failed is not None:
+        return {"scene_state": "failed", "scene_error": failed.last_error}
+    return {}
 
 
 def lab_view(request):
@@ -240,6 +283,26 @@ def lab_view(request):
             return redirect(
                 f"{reverse('admin:core_lab')}?spread={spread.slug}&agent={agent.slug}"
             )
+        if action == "regenerate_image":
+            readings = list(
+                Reading.objects.filter(
+                    id__in=request.session.get("lab_reading_ids", [])
+                )
+            )
+            if readings:
+                enqueue_image(
+                    **images.scene_payload(
+                        readings,
+                        situation=situation,
+                        questions=[
+                            questions.get(f"question_{i}", "")
+                            for i in range(1, spread.question_count() + 1)
+                        ],
+                    )
+                )
+            return redirect(
+                f"{reverse('admin:core_lab')}?spread={spread.slug}&agent={agent.slug}"
+            )
         if action == "read":
             fake = request.POST.get("fake") == "on"
             if not session_ok or not cards:
@@ -252,7 +315,7 @@ def lab_view(request):
                 request.session["lab_agent"] = agent.slug
             else:
                 try:
-                    chat = _read(
+                    chat, created_ids = _read(
                         agent, deck_obj, spread, cards, questions, situation, fake=fake
                     )
                 except reading.llm.LlmError:
@@ -262,6 +325,7 @@ def lab_view(request):
                 else:
                     request.session["lab_chat"] = chat
                     request.session["lab_fake"] = fake
+                    request.session["lab_reading_ids"] = created_ids
         else:
             _clear(request)
             chat = []
@@ -317,6 +381,8 @@ def lab_view(request):
             "groups": _groups(spread, cards, questions),
             "chat": chat,
             "fake": fake,
+            "reading_ids": request.session.get("lab_reading_ids", []),
+            **_scene_context(request.session.get("lab_reading_ids", [])),
         }
     )
     return render(request, "core/lab.html", context)
