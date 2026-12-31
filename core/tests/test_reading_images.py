@@ -411,3 +411,63 @@ class ReadingImageAdminTests(TestCase):
             {j.payload["batch"] for j in jobs}, {str(batch_a), str(batch_b)}
         )
         self.assertEqual(len(jobs.get(payload__batch=str(batch_a)).payload["reading_ids"]), 2)
+
+
+class StorageConfigTests(TestCase):
+    """Canonical STORAGE_AWS toggle: settings are import-time, so probe them
+    in a subprocess with a dedicated ENV selector file."""
+
+    def _probe(self, lines):
+        import os
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        base = Path(__file__).resolve().parents[2]
+        env_file = base / ".env.teststorage"
+        env_file.write_text("SECRET_KEY=test-storage-config\n" + "\n".join(lines) + "\n")
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("AWS_", "DO_SPACES_")) and k != "STORAGE_AWS"
+        }
+        env["ENV"] = "teststorage"
+        code = (
+            "from django.core.files.storage import storages;"
+            "d = storages['default']; s = storages['staticfiles'];"
+            "print(type(d).__name__, getattr(d, 'location', ''));"
+            "print(type(s).__name__, getattr(s, 'location', ''))"
+        )
+        try:
+            out = subprocess.run(
+                [sys.executable, "manage.py", "shell", "-c", code],
+                cwd=base,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        finally:
+            env_file.unlink(missing_ok=True)
+        self.assertEqual(out.returncode, 0, out.stderr[-1500:])
+        return out.stdout.strip().splitlines()[-2:]
+
+    def test_aws_toggle_selects_s3_backends_with_folder_prefix(self):
+        lines = self._probe(
+            [
+                "STORAGE_AWS=True",
+                "AWS_ACCESS_KEY_ID=dummy-key",
+                "AWS_SECRET_ACCESS_KEY=dummy-secret",
+                "AWS_STORAGE_BUCKET_NAME=dummy-bucket",
+                "AWS_PROJECT_FOLDER=lexa-tarot-test",
+                "AWS_S3_REGION_NAME=fra1",
+                "AWS_S3_ENDPOINT_URL=https://fra1.digitaloceanspaces.com",
+                "AWS_S3_CUSTOM_DOMAIN=dummy.example.com",
+            ]
+        )
+        self.assertEqual(lines[0], "PublicMediaStorage lexa-tarot-test/media")
+        self.assertEqual(lines[1], "StaticStorage lexa-tarot-test/static")
+
+    def test_without_toggle_falls_back_to_filesystem(self):
+        lines = self._probe(["STORAGE_AWS=False"])
+        self.assertTrue(lines[0].startswith("FileSystemStorage"))

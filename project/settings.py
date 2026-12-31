@@ -164,34 +164,39 @@ STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-# --- Object storage (DigitalOcean Spaces) ----------------------------------
-# Empty bucket = local filesystem (dev/tests, never in the test suite). Prod
-# sets the four DO_SPACES_* keys and generated images persist in the bucket;
-# staticfiles stay on Whitenoise.
-DO_SPACES_BUCKET = os.getenv("DO_SPACES_BUCKET", "")
-DO_SPACES_REGION = os.getenv("DO_SPACES_REGION", "")
-DO_SPACES_KEY = os.getenv("DO_SPACES_KEY", "")
-DO_SPACES_SECRET = os.getenv("DO_SPACES_SECRET", "")
+# --- Object storage (canonical: docs/django-media-storage.md) -------------
+# STORAGE_AWS=True reads the standard AWS_* set (S3 or DigitalOcean Spaces)
+# and serves static+media from the bucket under AWS_PROJECT_FOLDER. Unset or
+# testing falls back to the filesystem + Whitenoise/staticfiles locally.
+STORAGE_AWS = os.getenv("STORAGE_AWS", "").strip().lower() == "true"
 
 staticfiles_backend = (
     "django.contrib.staticfiles.storage.StaticFilesStorage"
     if IS_TESTING
     else "whitenoise.storage.CompressedManifestStaticFilesStorage"
 )
-if DO_SPACES_BUCKET and not IS_TESTING:
-    AWS_ACCESS_KEY_ID = DO_SPACES_KEY
-    AWS_SECRET_ACCESS_KEY = DO_SPACES_SECRET
-    AWS_STORAGE_BUCKET_NAME = DO_SPACES_BUCKET
-    AWS_S3_REGION_NAME = DO_SPACES_REGION
-    AWS_S3_ENDPOINT_URL = f"https://{DO_SPACES_REGION}.digitaloceanspaces.com"
-    AWS_DEFAULT_ACL = "public-read"
-    default_storage_backend = "storages.backends.s3boto3.S3Boto3Storage"
+if STORAGE_AWS and not IS_TESTING:
+    AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
+    AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
+    AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME")
+    AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL")
+    AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME")
+    AWS_S3_CUSTOM_DOMAIN = os.getenv("AWS_S3_CUSTOM_DOMAIN")
+    _folder = os.getenv("AWS_PROJECT_FOLDER", "")
+    AWS_PROJECT_FOLDER = _folder
+    STATIC_LOCATION = f"{_folder}/static" if _folder else "static"
+    PUBLIC_MEDIA_LOCATION = f"{_folder}/media" if _folder else "media"
+    AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "max-age=86400"}
+    AWS_DEFAULT_ACL = None
+    STORAGES = {
+        "default": {"BACKEND": "project.storage_backends.PublicMediaStorage"},
+        "staticfiles": {"BACKEND": "project.storage_backends.StaticStorage"},
+    }
 else:
-    default_storage_backend = "django.core.files.storage.FileSystemStorage"
-STORAGES = {
-    "default": {"BACKEND": default_storage_backend},
-    "staticfiles": {"BACKEND": staticfiles_backend},
-}
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": staticfiles_backend},
+    }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
