@@ -30,6 +30,7 @@ class Command(BaseCommand):
         parser.add_argument("--agent", default="", help="Slug del agente; por defecto el primero activo.")
         parser.add_argument("--deck", default="", help="Baraja; por defecto la del agente.")
         parser.add_argument("--name", default="", help="Nombre del cliente.")
+        parser.add_argument("--birthdate", default="", help="Fecha de nacimiento del cliente.")
         parser.add_argument("--product", default="", help="Producto comprado.")
         parser.add_argument("--situation", default="", help="Situación del cliente.")
         parser.add_argument("--summary", default="", help="Resumen de la conversación.")
@@ -63,6 +64,7 @@ class Command(BaseCommand):
             key: value.strip()
             for key, value in (
                 ("name", options["name"]),
+                ("birthdate", options["birthdate"]),
                 ("product", options["product"]),
                 ("situation", options["situation"]),
                 ("summary", options["summary"]),

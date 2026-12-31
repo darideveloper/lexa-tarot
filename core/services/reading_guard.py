@@ -30,7 +30,7 @@ BANNED = (
     ("verdict_phrase", re.compile(r"\bse inclina\w* (a|hacia)\b", re.I), "No declares inclinaciones («se inclina a…»); di lo que ves en las cartas."),
     ("depende_de_ti", re.compile(r"\bdepende de ti\b", re.I), "Di la ambigüedad desde las cartas («no lo veo claro en las cartas»), no con «depende de ti»."),
     ("disclaimer", re.compile(r"\bno es (un |una )?(consejo|recomendación)\b|\bno una recomendación\b|\bsolo leo cartas\b|\bconsúltalo? con (alguien|un experto|un profesional)\b|\bla carta no (me )?dice\b|\blas cartas no aseguran\b", re.I), "No incluyas descargos («solo leo cartas», «no es consejo»); responde desde las cartas sin disclaimer."),
-    ("instruction_echo", re.compile(r"\bcon las condiciones actuales\b|\bno es un destino\b", re.I), "No repitas las palabras de la instrucción de voz; dilo con la imagen de la carta."),
+    ("instruction_echo", re.compile(r"\bcon las condiciones actuales\b|\bno es un destino\b|\bdestino fijo\b", re.I), "No repitas las palabras de la instrucción de voz; dilo con la imagen de la carta."),
     ("colloquialism", re.compile(r"\ba lo loco\b|\bpasó de la raya\b|\bno cuaja\b|\bde volada\b|\bchido\b", re.I), "Evita coloquialismos marcados; tono cuidado."),
     ("no_x_sino_y", re.compile(r"\bno (?!solo\b)[\wáéíóúüñ]+(?:[,\s]\w+){0,7} sino\b", re.I), "Evita la fórmula «no X sino Y»; dilo en positivo."),
 )
@@ -44,7 +44,8 @@ PROFESSIONAL = (
 )
 
 THIRD_PARTY = re.compile(
-    r"\b(él|ella)\s+(ya\s+)?(siente|piensa|teme|quiere|esconde|hará|hace|busca)\b",
+    r"\b(él|ella)\s+(ya\s+)?(se\s+)?(siente|piensa|teme|quiere|esconde|hará|hace|busca)\b"
+    r"|\b(alguien|esa persona|la otra persona)\s+(que\s+)?(todavía\s+|aún\s+|ya\s+)?(no\s+)?(se\s+)?(siente|quiere|sabe|piensa|cree|teme|esconde|pretende)\b",
     re.I,
 )
 GENDERED_FEM = re.compile(
@@ -95,19 +96,33 @@ def _deck_copy(text, cards, catalog):
         visual_field = (
             "image_description_reversed" if card.get("reversed") else "image_description"
         )
-        for field in {_card_field(card), visual_field}:
-            deck_ngrams = _ngrams(_words(entry.get(field, "")), 6)
+        segment = _segment(text, card) or text
+        if segment:
+            visual_grams = _ngrams(_words(entry.get(visual_field, "")), 5)
             hit = next(
                 (
                     p
-                    for p in _ngrams(_words(text), 6)
-                    if p in deck_ngrams and not _sanctioned(p)
+                    for p in _ngrams(_words(segment), 5)
+                    if p in visual_grams and not _sanctioned(p)
                 ),
                 None,
             )
             if hit is not None:
-                found.append(Issue("deck_copy", "Copia literal del mazo (6+ palabras).", hit))
-                break
+                found.append(
+                    Issue("deck_copy", "Copia literal del mazo en lo visible (5+ palabras).", hit)
+                )
+                continue
+        deck_ngrams = _ngrams(_words(entry.get(_card_field(card), "")), 6)
+        hit = next(
+            (
+                p
+                for p in _ngrams(_words(text), 6)
+                if p in deck_ngrams and not _sanctioned(p)
+            ),
+            None,
+        )
+        if hit is not None:
+            found.append(Issue("deck_copy", "Copia literal del mazo (6+ palabras).", hit))
     return found
 
 
@@ -119,6 +134,7 @@ SANCTIONED_PHRASES = (
     "en las cartas",
     "puede ser",
     "yo veo en las cartas",
+    "sale de una nube",
 )
 
 
@@ -276,7 +292,10 @@ def _verdict_integration(text, kind, verdict):
     return []
 
 
-HORIZON_RE = re.compile(r"(\d+)\s*(años|meses|semanas|días)", re.I)
+HORIZON_RE = re.compile(
+    r"(?<!lleva )(?<!llevamos )(?<!hace )(?<!tiene )\b(\d+)\s*(años|meses|semanas|días)",
+    re.I,
+)
 
 
 def _horizon(bubbles, question, kind):

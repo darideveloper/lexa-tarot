@@ -179,7 +179,7 @@ def _meaning(catalog, slug):
         raise deck.DeckError(f"unknown or inactive card: {slug}")
 
 
-def _client_lines(client):
+def _client_lines(client, question=""):
     labels = (
         ("Nombre", "name"),
         ("Nacimiento", "birthdate"),
@@ -187,10 +187,12 @@ def _client_lines(client):
         ("Situación", "situation"),
         ("Resumen", "summary"),
     )
+    situation = str(client.get("situation") or "").strip()
     lines = [
         f"- {label}: {client[key]}"
         for label, key in labels
         if client.get(key) not in (None, "")
+        and not (key == "situation" and situation and situation == (question or "").strip())
     ]
     return ["Hechos del cliente:"] + lines if lines else []
 
@@ -224,7 +226,7 @@ def build_messages(
         raise ValueError("build_messages needs the deck catalog for drawn cards")
     lines = []
     if client:
-        facts = _client_lines(client)
+        facts = _client_lines(client, question)
         if facts:
             lines += facts + [""]
     time_block = question == TIME_QUESTION

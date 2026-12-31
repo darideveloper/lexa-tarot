@@ -240,6 +240,10 @@ Card 2b (`deck-admin`, #16493) replaces the code-level service catalog of `readi
   persona, el vínculo), 180–240 words in 3 bubbles, $145, with its own instruction,
   kind-gated closing voice and guard band (120–300/3); its first scored batch averaged
   20.0/25.
+- Bond quality pass: Lo visible is told in own words, never the deck phrase; the guard
+  flags 5-word visual copies and third-party feeling verbs; a fresh 10-reading batch
+  re-scored 18.95/25 (18.5 excluding example-echo cases). Open residual: Marsella visual
+  fidelity (invented figures on pip cards).
 
 ## Rules every card inherits
 

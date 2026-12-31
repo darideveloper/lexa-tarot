@@ -138,6 +138,35 @@ class ReadingGuardTests(TestCase):
         found = reading_guard.check(bubbles, [CARD], "bond", question=question)
         self.assertNotIn("horizon_missing", codes(found))
 
+    def test_visual_five_word_copy_is_flagged(self):
+        text = "En La Luna invertida un cangrejo rojo cuelga sobre la mesa."
+        found = reading_guard.check([text], [CARD], "questions", catalog=CATALOG)
+        self.assertIn("deck_copy", codes(found))
+
+    def test_third_party_feeling_verbs_with_alguien(self):
+        samples = [
+            "Llega alguien que se siente desanimado y con poca fe.",
+            "Esa persona quiere cerrar el pleito cuanto antes.",
+            "Se ve alguien que todavía no sabe si acercarse.",
+        ]
+        for text in samples:
+            with self.subTest(text=text):
+                self.assertIn(
+                    "third_party", codes(reading_guard.check([text], [CARD], "bond"))
+                )
+
+    def test_destino_fijo_echo_is_flagged(self):
+        found = reading_guard.check(
+            ["Hoy el vínculo sigue así, sin destino fijo."], [CARD], "bond"
+        )
+        self.assertIn("instruction_echo", codes(found))
+
+    def test_horizon_ignores_ages(self):
+        bubbles = ["palabra " * 70] * 3
+        question = "Mi hijo tiene 16 años y no sé cómo sigue nuestro vínculo"
+        found = reading_guard.check(bubbles, [CARD], "bond", question=question)
+        self.assertNotIn("horizon_missing", codes(found))
+
     def test_professional_advice_is_flagged(self):
         text = "No firmes nada mientras sigas en esta bruma. La deuda no se ve."
         found = reading_guard.check([text], [CARD], "binary")
