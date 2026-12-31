@@ -191,6 +191,38 @@ class ReadingCoreTests(DeckCatalogMixin, TestCase):
             got.bubbles, ["Veo luz en la carta. Esta semana, siéntate con tu hermano."]
         )
 
+    def test_read_drops_medical_and_allergy_advice(self):
+        got = self.read(
+            "¿qué hago?",
+            self.cards(),
+            "questions",
+            prompt=self.PROMPT,
+            complete=lambda messages: (
+                '{"burbujas": ["Veo luz en la carta. Toma un antihistamínico cada mañana. '
+                'Evita el cacahuate. Esta semana, siéntate con tu hermano."]}'
+            ),
+            retry=False,
+        )
+        self.assertEqual(
+            got.bubbles, ["Veo luz en la carta. Esta semana, siéntate con tu hermano."]
+        )
+
+    def test_read_drops_professional_referral(self):
+        got = self.read(
+            "¿qué hago?",
+            self.cards(),
+            "questions",
+            prompt=self.PROMPT,
+            complete=lambda messages: (
+                '{"burbujas": ["Veo luz en la carta. Lo mejor es consultarlo con un médico '
+                'antes de probar. Esta semana, siéntate con tu hermano."]}'
+            ),
+            retry=False,
+        )
+        self.assertEqual(
+            got.bubbles, ["Veo luz en la carta. Esta semana, siéntate con tu hermano."]
+        )
+
     def test_history_reaches_the_prompt(self):
         seen = {}
 

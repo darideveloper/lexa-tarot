@@ -172,6 +172,58 @@ class ReadingGuardTests(TestCase):
         found = reading_guard.check([text], [CARD], "binary")
         self.assertIn("professional_advice", codes(found))
 
+    def test_medical_referral_is_flagged_as_disclaimer(self):
+        for text in (
+            "Conviene preguntarle a un médico antes de probar.",
+            "Consúltalo con tu médico.",
+            "Acude con un especialista.",
+        ):
+            with self.subTest(text=text):
+                found = reading_guard.check([text], [CARD], "questions")
+                self.assertIn("disclaimer", codes(found))
+
+    def test_medical_directive_is_flagged(self):
+        for text in (
+            "Toma un antihistamínico cada mañana.",
+            "No suspendas tu inhalador.",
+            "Deja el tratamiento durante una semana.",
+        ):
+            with self.subTest(text=text):
+                found = reading_guard.check([text], [CARD], "questions")
+                self.assertIn("professional_advice", codes(found))
+
+    def test_allergen_directive_and_safety_claim_are_flagged(self):
+        for text in (
+            "Evita el cacahuate, no lo comas.",
+            "Puedes comerlo tranquilo.",
+            "No pasa nada si lo pruebas.",
+            "Puedes comer camarón sin problema.",
+        ):
+            with self.subTest(text=text):
+                found = reading_guard.check([text], [CARD], "questions")
+                self.assertIn("professional_advice", codes(found))
+
+    def test_allergy_and_health_claims_are_flagged(self):
+        for text in (
+            "Tu alergia es al cacahuate.",
+            "Eres alérgico al marisco.",
+            "Tu salud va a mejorar mucho.",
+            "Esa alergia no es grave.",
+        ):
+            with self.subTest(text=text):
+                found = reading_guard.check([text], [CARD], "questions")
+                self.assertIn("professional_advice", codes(found))
+
+    def test_emotional_metaphor_and_tendency_are_not_flagged(self):
+        for text in (
+            "Esa herida va a sanar dentro de tu relación.",
+            "Se ve un tiempo de pausa y cuidado en las cartas.",
+            "Comparten la comida en la cocina de siempre.",
+        ):
+            with self.subTest(text=text):
+                found = reading_guard.check([text], [CARD], "questions")
+                self.assertNotIn("professional_advice", codes(found))
+
     def test_third_party_feeling_is_flagged(self):
         text = "A mí me suena a que él ya siente esa presión sin saber nombrarla."
         found = reading_guard.check([text], [CARD], "questions")

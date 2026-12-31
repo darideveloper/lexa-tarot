@@ -23,3 +23,5 @@ Update 2026-12-13: the time block does not carry its 120–180/3 orientation in
 `reading.instructions.time`; `read()` adds the questions instruction plus the time instruction, and
 the guard accepts 90–220/3. Aligning the time prompt with this decision is still open; the current
 behavior is recorded in the current behavior is recorded in `docs/arquitectura-actual.md`.
+
+Update 2026-12-30: the medical limit now names allergies explicitly — no medicine directives (take/stop/use against expanded medicine nouns), no allergen-food directives or safety claims («puedes comerlo», «no pasa nada si…»), and no allergy/health claims anchored to alergia/síntoma/salud nouns (diagnosis, severity, health course). Guarded under the same `professional_advice` code, so sentence drop and retry are unchanged; the `agent.reading` clause was swapped word-neutrally inside its 340-word cap in all three prompt copies. Emotional metaphor («sanar una herida») stays allowed.

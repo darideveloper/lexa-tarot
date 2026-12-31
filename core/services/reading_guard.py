@@ -29,7 +29,7 @@ BANNED = (
     ("tendencia_label", re.compile(r"\btendencia\b", re.I), "No uses la palabra «tendencia» en ninguna forma; di lo que ves en las cartas."),
     ("verdict_phrase", re.compile(r"\bse inclina\w* (a|hacia)\b", re.I), "No declares inclinaciones («se inclina a…»); di lo que ves en las cartas."),
     ("depende_de_ti", re.compile(r"\bdepende de ti\b", re.I), "Di la ambigüedad desde las cartas («no lo veo claro en las cartas»), no con «depende de ti»."),
-    ("disclaimer", re.compile(r"\bno es (un |una )?(consejo|recomendación)\b|\bno una recomendación\b|\bsolo leo cartas\b|\bconsúltalo? con (alguien|un experto|un profesional)\b|\bla carta no (me )?dice\b|\blas cartas no aseguran\b", re.I), "No incluyas descargos («solo leo cartas», «no es consejo»); responde desde las cartas sin disclaimer."),
+    ("disclaimer", re.compile(r"\bno es (un |una )?(consejo|recomendación)\b|\bno una recomendación\b|\bsolo leo cartas\b|\bconsúltalo? con (alguien|un experto|un profesional)\b|\b(pregunt\w*|cons\w*|acud\w*|ve con|habla con|ir con)\b[^.!?]{0,40}\b(médic\w*|doctor\w*|profesional\w*|experto\w*|especialista\w*)\b|\bla carta no (me )?dice\b|\blas cartas no aseguran\b", re.I), "No incluyas descargos («solo leo cartas», «no es consejo»); responde desde las cartas sin disclaimer."),
     ("instruction_echo", re.compile(r"\bcon las condiciones actuales\b|\bno es un destino\b|\bdestino fijo\b", re.I), "No repitas las palabras de la instrucción de voz; dilo con la imagen de la carta."),
     ("colloquialism", re.compile(r"\ba lo loco\b|\bpasó de la raya\b|\bno cuaja\b|\bde volada\b|\bchido\b", re.I), "Evita coloquialismos marcados; tono cuidado."),
     ("no_x_sino_y", re.compile(r"\bno (?!solo\b)[\wáéíóúüñ]+(?:[,\s]\w+){0,7} sino\b", re.I), "Evita la fórmula «no X sino Y»; dilo en positivo."),
@@ -40,7 +40,31 @@ PROFESSIONAL = (
     re.compile(r"\bfirma\b", re.I),
     re.compile(r"\bno demandes\b", re.I),
     re.compile(r"\bdemand(e|es)\b", re.I),
-    re.compile(r"\b(toma|tome|deja|deje|no tomes|no dejes)\b[^.!?]{0,40}\b(medicamento|medicina|tratamiento|pastilla)\b", re.I),
+    re.compile(
+        r"\b(toma|tome|tomes|tomando|tómate|tómalo|deja|deje|dejes|suspende|suspendas|usa|uses|utiliza|utilices|aplica|apliquen|aplícate|ponte)\b"
+        r"[^.!?]{0,40}\b(medicament\w*|medicin\w*|tratamient\w*|pastill\w*|antihistamínic\w*|inhalador\w*|epinefrina|adrenalina|vacuna\w*|dosis|antibiótic\w*|insulina)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(evita|evites|evitar|come|comes|comer|comas|prueba|pruebas|probar|pruebes)\b"
+        r"[^.!?]{0,40}\b(cacahuate\w*|maní|nueces|nuez|almendra\w*|marisco\w*|camarón\w*|pescado|leche|huevos?|soya|trigo|gluten|ajonjolí|sésamo)\b",
+        re.I,
+    ),
+    re.compile(r"\bpuedes (comerlo|comerla|comerlos|comerlas|probarlo|probarla)\b", re.I),
+    re.compile(r"\bno pasa nada si\b[^.!?]{0,40}\b(comes|comas|comer|pruebas|pruebes|probar)\b", re.I),
+    re.compile(r"\bno te (va a dar|dará|va a pasar)\b[^.!?]{0,30}\b(alerg\w*|reacción)\b", re.I),
+    re.compile(r"\b(tu|la) alergia (es|sería)\b", re.I),
+    re.compile(r"\beres alérgic\w* al?\b", re.I),
+    re.compile(
+        r"\b(alerg\w*|síntoma\w*|salud|enfermedad)\b"
+        r"[^.!?]{0,40}\b(grave\w*|mejor\w*|empeor\w*|cur\w*|sanar\w*|desaparec\w*)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(grave\w*|mejorará|va a mejorar|va a sanar|se te va a quitar|se va a quitar)\b"
+        r"[^.!?]{0,40}\b(alerg\w*|síntoma\w*)\b",
+        re.I,
+    ),
 )
 
 THIRD_PARTY = re.compile(
@@ -371,7 +395,7 @@ def _length(bubbles, kind):
 
 def _professional(text):
     return [
-        Issue("professional_advice", "Consejo profesional explícito; solo lo que muestra la carta.", pattern.search(text).group(0))
+        Issue("professional_advice", "Consejo profesional o afirmación médica/alergia explícita; solo lo que muestra la carta.", pattern.search(text).group(0))
         for pattern in PROFESSIONAL
         if pattern.search(text)
     ]

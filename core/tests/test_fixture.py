@@ -7,7 +7,7 @@ from django.test import TestCase
 
 from core.management.commands import seed_agent
 from core.models import Agent, Prompt
-from core.services import reading
+from core.services import prompts, reading
 
 FIXTURE = Path("core/fixtures/dev.json")
 
@@ -185,6 +185,19 @@ class FixtureTests(TestCase):
         call_command("loaddata", "dev", verbosity=0)
         prompt = Agent.objects.get().reading_prompt
         self.assertLessEqual(len(prompt.split()), 340)
+
+    def test_all_reading_prompt_copies_validate_and_name_allergy(self):
+        fields = fixture_fields()
+        pack = {
+            row["key"]: row["text"]
+            for row in json.loads(
+                Path("core/fixtures/prompts.json").read_text(encoding="utf-8")
+            )
+        }
+        copies = (fields["reading_prompt"], pack["agent.reading"], seed_agent.READING_PROMPT)
+        for text in copies:
+            prompts.validate_prompt("agent.reading", text)
+            self.assertIn("alergias", text)
 
     def test_limits_block_is_in_the_effective_prompt(self):
         call_command("loaddata", "dev", verbosity=0)
