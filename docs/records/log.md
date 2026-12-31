@@ -53,3 +53,7 @@ Shipped: las cartas se nombran con su artículo (cláusula «con su artículo» 
 ## precios-terminados-en-5 — 2026-12-25
 Shipped: escalera 45/125/195/295/395 terminada en 5 sembrada por seed_products desde PRODUCT_CATALOG; muestra gratis eliminada (una-pregunta $45 repetible, sin is_sample/sample_used_at); prompts blindados sin montos; docs, investigación y copy de WhatsApp actualizados; suite 338 OK, review pass (local — prod unproven, self-reviewed).
 Decided: docs/decisions/0014-pricing-ends-in-5.md
+
+## lectura-vinculo-quality — 2026-12-30
+Shipped: quality pass on vínculo readings from the GLM-5.3 review — Lo visible told in own words (never the deck phrase), guard flags 5-word visual copies, third-party feeling verbs and the «destino fijo» echo, and stops reading ages as plazos, the bond closing weighs both threads and answers the concrete doubt, the situación reaches the prompt once and chat takes `--birthdate`; fresh 10-reading batch re-scored 18,95/25; review pass (local — prod unproven, self-reviewed); commit 7efe16c en daridev.
+Follow-up: fidelidad visual Marsella (figuras inventadas en cartas de naipe)
