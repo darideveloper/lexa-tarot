@@ -74,6 +74,64 @@ def _card_strip(cards, deck_obj):
     return format_html('<div style="display:flex;gap:.25rem;">{}</div>', images)
 
 
+class EditedBubblesWidget(forms.Widget):
+    """One textarea per original bubble, showing the original beside its edit."""
+
+    def __init__(self, originals=(), attrs=None):
+        super().__init__(attrs)
+        self.originals = tuple(originals)
+
+    def render(self, name, value, attrs=None, renderer=None):
+        current = value if isinstance(value, list) and value else []
+        texts = [
+            current[i] if i < len(current) else original
+            for i, original in enumerate(self.originals)
+        ]
+        base_id = (attrs or {}).get("id", f"id_{name}")
+        return format_html_join(
+            "",
+            '<p><span>{}</span><br>'
+            '<textarea name="{}_{}" id="{}_{}" rows="3" cols="60">{}</textarea></p>',
+            (
+                (original, name, i, base_id, i, text)
+                for i, (original, text) in enumerate(zip(self.originals, texts))
+            ),
+        )
+
+    def value_from_datadict(self, data, files, name):
+        return [data.get(f"{name}_{i}", "") for i in range(len(self.originals))]
+
+
+class EditedBubblesField(forms.JSONField):
+    def bound_data(self, data, initial):
+        return data if isinstance(data, list) else super().bound_data(data, initial)
+
+
+class ReadingAdminForm(forms.ModelForm):
+    edited_bubbles = EditedBubblesField(
+        required=False,
+        label="Burbujas editadas",
+        help_text="Copia corregida en el laboratorio; las burbujas originales no cambian.",
+    )
+
+    class Meta:
+        model = Reading
+        fields = "__all__"
+
+    def clean_edited_bubbles(self):
+        edited = [
+            str(text).strip() for text in self.cleaned_data.get("edited_bubbles") or []
+        ]
+        originals = list(self.instance.bubbles or [])
+        if edited == originals:
+            return []
+        if len(edited) != len(originals) or any(not text for text in edited):
+            raise forms.ValidationError(
+                "Cada burbuja editada debe tener texto, una por burbuja original."
+            )
+        return edited
+
+
 class AgentAdminForm(forms.ModelForm):
     class Meta:
         model = Agent
@@ -606,6 +664,7 @@ class MessageAdmin(ModelAdminUnfoldBase):
 
 @admin.register(Reading)
 class ReadingAdmin(ModelAdminUnfoldBase):
+    form = ReadingAdminForm
     sidebar_icon = "auto_awesome"
     list_display = (
         "origin",
@@ -658,7 +717,7 @@ class ReadingAdmin(ModelAdminUnfoldBase):
             },
         ),
         ("Cartas", {"fields": ("card_images", "cards")}),
-        ("Burbujas", {"fields": ("bubbles",)}),
+        ("Burbujas", {"fields": ("bubbles", "edited_bubbles")}),
     )
 
     @admin.display(description="Origen")
@@ -672,6 +731,21 @@ class ReadingAdmin(ModelAdminUnfoldBase):
     @admin.display(description="Vista de las cartas")
     def card_images(self, obj):
         return _card_images(obj.cards, obj.deck)
+
+    def get_readonly_fields(self, request, obj=None):
+        readonly = list(super().get_readonly_fields(request, obj))
+        if obj is not None and obj.conversation_id is not None:
+            readonly.append("edited_bubbles")
+        elif obj is not None:
+            readonly.extend(["question", "verdict"])
+        return tuple(readonly)
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        form = super().get_form(request, obj=obj, change=change, **kwargs)
+        originals = tuple(obj.bubbles or ()) if obj is not None else ()
+        if "edited_bubbles" in form.base_fields:
+            form.base_fields["edited_bubbles"].widget = EditedBubblesWidget(originals)
+        return form
 
 
 @admin.register(Job)
