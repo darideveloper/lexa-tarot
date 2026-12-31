@@ -57,3 +57,7 @@ Decided: docs/decisions/0014-pricing-ends-in-5.md
 ## lectura-vinculo-quality — 2026-12-30
 Shipped: quality pass on vínculo readings from the GLM-5.3 review — Lo visible told in own words (never the deck phrase), guard flags 5-word visual copies, third-party feeling verbs and the «destino fijo» echo, and stops reading ages as plazos, the bond closing weighs both threads and answers the concrete doubt, the situación reaches the prompt once and chat takes `--birthdate`; fresh 10-reading batch re-scored 18,95/25; review pass (local — prod unproven, self-reviewed); commit 7efe16c en daridev.
 Follow-up: fidelidad visual Marsella (figuras inventadas en cartas de naipe)
+
+## medical-allergy-reading-rule — 2026-12-30
+Shipped: ban on medical/allergy advice in readings — agent.reading allergy clause inside the 340-word cap (all three copies validate), guard families for medicine directives, allergen food and allergy/health claims plus disclaimer referral synonyms dropped by _soften; 185 tests OK, review pass (local — prod unproven, self-reviewed); commit 37a0481 en daridev; prod DB prompt sync pending deploy (sync_prompts --apply).
+Decided: docs/decisions/0015-drop-disclaimer-sentences.md
